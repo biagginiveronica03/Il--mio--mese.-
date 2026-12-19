@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Il mio mese" />
+<meta name="theme-color" content="#F6F3EE" />
+<title>Il mio mese · Monthly Tracker</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+<style>
+  :root{
+    --bg:#F6F3EE; --bg2:#E6EDF3; --card:rgba(255,255,255,.82); --field:#F3F1EC;
+    --soft:#E5ECF2; --soft2:#EDE6DE; --primary:#23314D; --onPrimary:#F6F3EE;
+    --accent:#8FA9C4; --text:#23314D; --muted:#7D8698; --line:rgba(35,49,77,.07);
+    --shadow:rgba(35,49,77,.16);
+  }
+  html,body{ background:var(--bg); color:var(--text); font-family:'Manrope',system-ui,-apple-system,sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-font-smoothing:antialiased; overscroll-behavior-y:none; }
+  body{ transition: background-color .6s ease, color .6s ease; }
+  .bg-layer{ position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(120% 55% at 0% 0%, var(--bg2) 0%, transparent 60%),
+      radial-gradient(90% 45% at 100% 8%, var(--soft2) 0%, transparent 58%),
+      radial-gradient(100% 50% at 50% 100%, var(--soft) 0%, transparent 60%),
+      var(--bg);
+    transition: background .6s ease; }
+  .font-display{ font-family:'Cormorant Garamond', Georgia, serif; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:28px;
+    box-shadow: 0 14px 34px -18px var(--shadow), 0 2px 6px -3px var(--shadow);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .t-bg-primary{ background:var(--primary); color:var(--onPrimary); }
+  .t-bg-soft{ background:var(--soft); }
+  .t-bg-soft2{ background:var(--soft2); }
+  .t-bg-field{ background:var(--field); }
+  .t-text-primary{ color:var(--primary); }
+  .t-accent{ color:var(--accent); }
+  .t-muted{ color:var(--muted); }
+  .press{ transition: transform .16s ease, background-color .25s ease, color .25s ease, box-shadow .25s ease; }
+  .press:active{ transform: scale(.94); }
+  .no-scrollbar::-webkit-scrollbar{ display:none; }
+  .no-scrollbar{ scrollbar-width:none; }
+  .fade-in{ animation: fade .45s ease both; }
+  @keyframes fade{ from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform:none;} }
+  .sheet-in{ animation: sheet .32s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes sheet{ from{ transform: translateY(100%);} to{ transform:none;} }
+  textarea, input{ font-size:16px; }
+  input:focus, textarea:focus, button:focus{ outline:none; }
+  button:focus-visible{ box-shadow: 0 0 0 3px var(--accent); }
+  .bar-anim{ transition: width .7s cubic-bezier(.2,.8,.2,1); }
+</style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef } = React;
+
+/* ---------- Costanti ---------- */
+const MONTHS = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const MONTHS_SHORT = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const WD = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+const WD_LONG = ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+const WD_SHORT_JS = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+
+const QUOTES = [
+  'Gennaio è una pagina bianca: scrivila con calma, una riga alla volta.',
+  'Anche sotto la neve, le radici lavorano in silenzio.',
+  'Marzo ti ricorda che ogni piccolo germoglio è già una promessa.',
+  'Fiorisci al tuo ritmo: la primavera non ha mai fretta.',
+  'Coltiva le tue abitudini come un giardino: con cura, ogni giorno.',
+  'Lascia entrare la luce: le giornate lunghe sono fatte per crescere.',
+  'Rallenta come il mare d’estate, ma non smettere di andare avanti.',
+  'Il riposo è parte del viaggio, non una pausa dal viaggio.',
+  'Settembre profuma di nuovi inizi: riparti con gentilezza.',
+  'Come le foglie d’ottobre, lascia andare ciò che non ti serve più.',
+  'Nelle giornate più brevi, accendi la tua luce interiore.',
+  'Chiudi l’anno con gratitudine: ogni passo fatto è già un regalo.'
+];
+
+const HABITS = [
+  { id:'gym',   label:'Palestra',             icon:'Dumbbell' },
+  { id:'ru',    label:'Russo',                icon:'Languages' },
+  { id:'fr',    label:'Francese',             icon:'Croissant' },
+  { id:'piano', label:'Pianoforte',           icon:'Music' },
+  { id:'walk',  label:'Passeggiata all’aperto', icon:'Footprints' },
+  { id:'skin',  label:'Skincare',             icon:'Sparkles' },
+  { id:'nosweet', label:'No dolci',          icon:'CandyOff' },
+];
+
+const seasonOf = m => ([11,0,1].includes(m) ? 'winter' : m<=4 ? 'spring' : m<=7 ? 'summer' : 'autumn');
+const hexA = (h,a) => { const n = parseInt(h.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; };
+const SEASON_META = {
+  winter:{ label:'Inverno', name:'Nordic Cozy', icon:'Snowflake' },
+  spring:{ label:'Primavera', name:'Matcha & Peony', icon:'Flower2' },
+  summer:{ label:'Estate', name:'Amalfi & Linen', icon:'Sun' },
+  autumn:{ label:'Autunno', name:'Warm Latte', icon:'Leaf' },
+};
+const T = (month, mood, c, dots) => {
+  const meta = SEASON_META[seasonOf(month)];
+  return { ...meta, mood, dots, vars:{ bg:c.bg, bg2:c.bg2, card:'rgba(255,253,249,.85)', field:c.field, soft:c.soft, soft2:c.soft2,
+    primary:c.primary, onPrimary:c.on||'#FFFCF7', accent:c.accent, text:c.text, muted:c.muted, line:hexA(c.text,.07), shadow:hexA(c.primary,.2) } };
+};
+const THEMES = [
+  T(0,'Neve fresca', { bg:'#F7F7F4', bg2:'#E4EDF5', field:'#F0F0EC', soft:'#E2EBF4', soft2:'#EEE9E2', primary:'#2E4A6B', accent:'#93B3D2', text:'#2A3A50', muted:'#7F8B9B' },
+    ['#2E4A6B','#93B3D2','#B4A79B','#6D8CAD','#CDBFB1','#4E6E91','#A2B5C6']),
+  T(1,'Cashmere & lavanda', { bg:'#F5F1EC', bg2:'#E6E3EF', field:'#EFEBE5', soft:'#E5E3EF', soft2:'#EBE1D6', primary:'#3B3654', accent:'#A39BC2', text:'#36324C', muted:'#857F92' },
+    ['#3B3654','#A39BC2','#B59E8C','#6F6894','#D1BFAE','#8A86AE','#5B5474']),
+  T(2,'Matcha latte', { bg:'#F7F5EA', bg2:'#E3ECCF', field:'#F1EFE2', soft:'#E2EBCD', soft2:'#F2E1DE', primary:'#6E8B4E', accent:'#D49DA2', text:'#3C4632', muted:'#868C78' },
+    ['#6E8B4E','#D49DA2','#A8BF86','#C2828B','#8DA86E','#E2B5B2','#566F3E']),
+  T(3,'Peonia in fiore', { bg:'#FAF3EF', bg2:'#F4DCDE', field:'#F5ECE7', soft:'#F3DFE0', soft2:'#E3EAD6', primary:'#9C5B6A', accent:'#8FA77F', text:'#4A3439', muted:'#94807F' },
+    ['#9C5B6A','#8FA77F','#DDA3AA','#6E8B62','#C98793','#B2C29F','#7D4553']),
+  T(4,'Salvia & crema', { bg:'#F8F6EE', bg2:'#E1E8DA', field:'#F1EFE5', soft:'#E1E8DA', soft2:'#F4E3D6', primary:'#5F7A63', accent:'#D59E88', text:'#36433A', muted:'#84907F' },
+    ['#5F7A63','#D59E88','#9BB29C','#C78F95','#7E9A80','#E3BCA2','#4B6350']),
+  T(5,'Lino & pesca', { bg:'#F7F1E6', bg2:'#FBE2CF', field:'#F2EADD', soft:'#FBE5D4', soft2:'#F7EDC4', primary:'#C47A59', accent:'#7FB8D8', text:'#4A3A30', muted:'#978777' },
+    ['#C47A59','#7FB8D8','#E2BD52','#EFA585','#5E9FC4','#D69572','#B9A78F']),
+  T(6,'Limoni d’Amalfi', { bg:'#FAF5E6', bg2:'#F7EAB2', field:'#F4EEDC', soft:'#F7EDC2', soft2:'#DCEBF4', primary:'#2F6F96', accent:'#DDB13A', text:'#2F3B44', muted:'#7F8A8F' },
+    ['#2F6F96','#DDB13A','#D9876A','#78B3D6','#C49C44','#E59F84','#4C8BB0']),
+  T(7,'Terracotta al tramonto', { bg:'#F6EEE4', bg2:'#F5D7C3', field:'#F0E6DA', soft:'#F4DCCB', soft2:'#EFE3C8', primary:'#B25E3E', accent:'#E3A266', text:'#4B3128', muted:'#977E70' },
+    ['#B25E3E','#E3A266','#7FAFC9','#D88C6B','#C9A35C','#8E4D35','#5E92B0']),
+  T(8,'Avena & caramello', { bg:'#F4EEE4', bg2:'#EADDC8', field:'#EEE6D9', soft:'#ECE1CE', soft2:'#E6E4CD', primary:'#6B4A35', accent:'#C28A4E', text:'#3E2E23', muted:'#8D7B6A' },
+    ['#6B4A35','#C28A4E','#6F7A45','#D3A672','#94A05E','#A57A5E','#86684F']),
+  T(9,'Oliva & zucca', { bg:'#F2ECDF', bg2:'#E2E0C4', field:'#ECE5D6', soft:'#E4E2C9', soft2:'#EDD8C1', primary:'#4F5A2E', accent:'#C2733A', text:'#33331F', muted:'#85826A' },
+    ['#4F5A2E','#C2733A','#8C9A58','#D69A5E','#6B4A35','#B5885C','#A35F35']),
+  T(10,'Moka & cannella', { bg:'#F1EADF', bg2:'#E6D4C0', field:'#EBE2D5', soft:'#E8D8C4', soft2:'#E0DFC8', primary:'#4A3226', accent:'#B0703E', text:'#35251C', muted:'#8A7563' },
+    ['#4A3226','#B0703E','#5E6B37','#C99868','#8A6A50','#A3644A','#7B8653']),
+  T(11,'Notte d’inverno', { bg:'#F6F3EE', bg2:'#E3EBF2', field:'#F0EDE7', soft:'#E4EBF2', soft2:'#ECE4DA', primary:'#23314D', accent:'#86A3C2', text:'#23314D', muted:'#7C8597' },
+    ['#23314D','#86A3C2','#A8968A','#5D7396','#C2AE9C','#94AFC9','#4A5C7E']),
+];
+
+/* ---------- Utility ---------- */
+const pad = n => String(n).padStart(2,'0');
+const keyOf = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
+const dimOf = (y,m) => new Date(y,m+1,0).getDate();
+const round2 = n => Math.round((n||0)*100)/100;
+const fmt = n => String(round2(n)).replace('.',',');
+const emptyEntry = () => ({ sleep:0, study:0, water:0, habits:{}, note:'', mood:0, energy:0, bed:'', wake:'', steps:0, activity:'', skin:0, skinTags:[], cycle:'', stress:0, coffee:0, tea:0, symptoms:[] });
+const hasData = e => !!e && ((e.sleep>0)||(e.study>0)||(e.water>0)||(e.note&&e.note.trim())||Object.values(e.habits||{}).some(Boolean)
+  ||e.mood>0||e.energy>0||!!e.bed||!!e.wake||e.steps>0||(e.activity&&e.activity.trim())||e.skin>0||(e.skinTags&&e.skinTags.length)||!!e.cycle||e.stress>0||e.coffee>0||e.tea>0||(e.symptoms&&e.symptoms.length));
+
+const MOOD_LABELS = ['Giù','Così così','Nella media','Bene','Benissimo'];
+const MOOD_FACES = ['Frown','Annoyed','Meh','Smile','Laugh'];
+const ENERGY_LABELS = ['Scarica','Bassa','Media','Buona','Al massimo'];
+const ENERGY_ICONS = ['Battery','BatteryLow','BatteryMedium','BatteryFull','Zap'];
+const SKIN_LABELS = ['Molto irritata','Da curare','Normale','Bella','Luminosa'];
+const SKIN_TAGS = ['Brufoli','Arrossamenti','Secchezza','Pelle grassa','Occhiaie','Pori dilatati'];
+const CYCLE_OPTS = [{ v:'', l:'No' }, { v:'leggero', l:'Leggero' }, { v:'medio', l:'Medio' }, { v:'abbondante', l:'Abbondante' }];
+const CYCLE_COLOR = '#C2677A';
+const FERTILE_COLOR = '#4E9A8A';
+const STRESS_LABELS = ['Molto basso','Basso','Medio','Alto','Molto alto'];
+const CYCLE_SYMPTOMS = ['Crampi','Gonfiore','Mal di testa','Mal di schiena','Seno sensibile','Stanchezza','Sbalzi d’umore','Voglie','Nausea'];
+const PHASE_LABEL = { fertile:'Giorno fertile (stima)', ovulation:'Ovulazione stimata', predicted:'Ciclo previsto' };
+const addDays = (dt,n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()+n);
+const keyOfDate = dt => keyOf(dt.getFullYear(), dt.getMonth(), dt.getDate());
+const dateOfKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y,m-1,d); };
+const dayDiff = (a,b) => Math.round((b-a)/86400000);
+const shortDate = dt => `${dt.getDate()} ${MONTHS_SHORT[dt.getMonth()]}`;
+
+function computeCycle(data){
+  const isC = k => !!data[k]?.cycle;
+  const keys = Object.keys(data).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && isC(k)).sort();
+  const starts = keys.filter(k => !isC(keyOfDate(addDays(dateOfKey(k),-1)))).map(dateOfKey);
+  if(!starts.length) return { map:{}, starts:[] };
+  const avg = a => a.reduce((x,y)=>x+y,0)/a.length;
+  const plens = starts.map(st => { let n=0, d=st; while(isC(keyOfDate(d))){ n++; d=addDays(d,1); } return n; });
+  const lens = []; for(let i=1;i<starts.length;i++){ const L = dayDiff(starts[i-1], starts[i]); if(L>=18 && L<=45) lens.push(L); }
+  const cycleLen = lens.length ? Math.round(avg(lens.slice(-6))) : 28;
+  const periodLen = Math.min(8, Math.max(2, Math.round(avg(plens.slice(-6))) || 5));
+  const map = {}; const rank = { predicted:1, fertile:2, ovulation:3 };
+  const set = (k,v) => { if(!map[k] || rank[v] > rank[map[k]]) map[k] = v; };
+  const markWindow = (st, len) => { const ov = addDays(st, len-14); for(let i=-5;i<=1;i++) set(keyOfDate(addDays(ov,i)), i===0 ? 'ovulation' : 'fertile'); };
+  starts.forEach((st,i) => { const L = i<starts.length-1 ? dayDiff(st, starts[i+1]) : cycleLen; markWindow(st, (L>=18 && L<=45) ? L : cycleLen); });
+  const t0 = new Date(); const today = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
+  let next = addDays(starts[starts.length-1], cycleLen);
+  while(addDays(next, periodLen) < today) next = addDays(next, cycleLen);
+  for(let c=0;c<12;c++){
+    const st = addDays(next, c*cycleLen);
+    for(let j=0;j<periodLen;j++){ const k = keyOfDate(addDays(st,j)); if(!isC(k)) set(k,'predicted'); }
+    markWindow(st, cycleLen);
+  }
+  let fs = null, fe = null;
+  for(let i=0;i<80;i++){
+    const k = keyOfDate(addDays(today,i)); const f = map[k]==='fertile' || map[k]==='ovulation';
+    if(f && !fs) fs = addDays(today,i);
+    if(fs && !f){ fe = addDays(today,i-1); break; }
+  }
+  return { map, starts, cycleLen, periodLen, nextStart: next, fertileStart: fs, fertileEnd: fe };
+}
+const toMin = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return isNaN(h) ? null : h*60+(m||0); };
+const sleepFromTimes = (bed, wake) => { const b = toMin(bed), w = toMin(wake); if(b==null||w==null) return null; const diff = (w-b+1440)%1440; return Math.round(diff/60*4)/4; };
+const avgTime = (arr, wrapBefore) => {
+  const v = arr.map(toMin).filter(x=>x!=null).map(x => wrapBefore!=null && x<wrapBefore ? x+1440 : x);
+  if(!v.length) return null;
+  const a = Math.round(v.reduce((s,x)=>s+x,0)/v.length)%1440;
+  return pad(Math.floor(a/60))+':'+pad(a%60);
+};
+const habitsDone = e => HABITS.filter(h => e?.habits?.[h.id]);
+
+const LS_KEY = 'monthlyTracker.v1';
+const loadData = () => { try { const r = localStorage.getItem(LS_KEY); return r ? JSON.parse(r) : {}; } catch(e){ return {}; } };
+const saveData = d => { try { localStorage.setItem(LS_KEY, JSON.stringify(d)); return true; } catch(e){ return false; } };
+const loadPref = (k, def) => { try { return localStorage.getItem(LS_KEY+'.'+k) || def; } catch(e){ return def; } };
+const savePref = (k, v) => { try { localStorage.setItem(LS_KEY+'.'+k, v); } catch(e){} };
+
+/* ---------- Icone Lucide ---------- */
+function Icon({ name, size=20, stroke=1.8, className='', style }){
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current; if(!el) return;
+    el.innerHTML = '';
+    const L = window.lucide; const node = L && L.icons && L.icons[name];
+    if(!node) return;
+    const svg = L.createElement(node);
+    svg.setAttribute('width', size); svg.setAttribute('height', size);
+    svg.setAttribute('stroke-width', stroke);
+    el.appendChild(svg);
+  }, [name, size, stroke]);
+  return <span ref={ref} aria-hidden="true" className={'inline-flex items-center justify-center shrink-0 '+className} style={{ width:size, height:size, ...style }} />;
+}
+
+/* ---------- Grafico ---------- */
+function smoothPath(pts, minY, maxY){
+  if(!pts.length) return '';
+  if(pts.length === 1) return `M${pts[0][0]},${pts[0][1]}`;
+  const c = v => Math.max(minY, Math.min(maxY, v));
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for(let i=0;i<pts.length-1;i++){
+    const p0 = pts[i-1]||pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2]||p2;
+    const c1x = p1[0]+(p2[0]-p0[0])/6, c1y = c(p1[1]+(p2[1]-p0[1])/6);
+    const c2x = p2[0]-(p3[0]-p1[0])/6, c2y = c(p2[1]-(p3[1]-p1[1])/6);
+    d += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+function TrendChart({ entries, dim, month, title, subtitle, icon='TrendingUp', series, yMin=0, fixedMax, tickStep, unit='' }){
+  const W=340, H=200, L=28, R=12, T=14, B=26;
+  const svgRef = useRef(null);
+  const [sel, setSel] = useState(null);
+  useEffect(() => setSel(null), [month, dim]);
+
+  const sets = series.map(s => ({ ...s, pts: entries.map(x => { const v = x.e ? s.get(x.e) : null; return v==null ? null : { d:x.d, v }; }).filter(Boolean) }));
+  const allV = sets.flatMap(s => s.pts.map(p => p.v));
+  const yMax = fixedMax || Math.ceil(Math.max(10, ...allV)/2)*2;
+  const step = tickStep || (yMax <= 12 ? 2 : 4);
+  const x = d => L + (d-1)/(dim-1)*(W-L-R);
+  const y = v => T + (1 - (v-yMin)/(yMax-yMin))*(H-T-B);
+  const ticks = []; for(let v=yMin; v<=yMax; v+=step) ticks.push(v);
+  const xTicks = [1,5,10,15,20,25,dim].filter((v,i,a)=>a.indexOf(v)===i && v<=dim);
+  const paths = sets.map(s => smoothPath(s.pts.map(p => [x(p.d), y(p.v)]), T, H-B));
+  const first = sets[0];
+  const area = first.pts.length > 1 ? `${paths[0]} L${x(first.pts[first.pts.length-1].d)},${H-B} L${x(first.pts[0].d)},${H-B} Z` : '';
+  const gid = 'fill'+title.replace(/\W/g,'');
+
+  const pick = clientX => {
+    const r = svgRef.current.getBoundingClientRect();
+    const px = (clientX - r.left)/r.width*W;
+    setSel(Math.max(1, Math.min(dim, Math.round((px-L)/(W-L-R)*(dim-1))+1)));
+  };
+  const selEntry = sel ? entries[sel-1]?.e : null;
+  const empty = !allV.length;
+
+  return (
+    <div className="card p-5 fade-in">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="font-display text-2xl font-semibold leading-none">{title}</div>
+          <div className="text-xs t-muted mt-1">{subtitle}</div>
+        </div>
+        <Icon name={icon} size={20} className="t-muted" />
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs font-semibold">
+        {sets.map(s => <span key={s.label} className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full" style={{ background:s.color }} />{s.label}</span>)}
+      </div>
+      <div className="relative mt-2">
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} className="w-full h-auto touch-pan-y select-none"
+          onPointerDown={e=>pick(e.clientX)} onPointerMove={e=>{ if(e.buttons||e.pointerType==='mouse') pick(e.clientX); }}>
+          <defs>
+            <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={first.color} stopOpacity="0.22"/>
+              <stop offset="100%" stopColor={first.color} stopOpacity="0"/>
+            </linearGradient>
+          </defs>
+          {ticks.map(v => (
+            <g key={v}>
+              <line x1={L} x2={W-R} y1={y(v)} y2={y(v)} strokeWidth="1" strokeDasharray={v===yMin?'':'3 4'} style={{ stroke:'var(--muted)', opacity: v===yMin ? .35 : .22 }}/>
+              <text x={L-8} y={y(v)+3.5} textAnchor="end" fontSize="10" fill="var(--muted)" fontFamily="Manrope">{v}</text>
+            </g>
+          ))}
+          {xTicks.map(d => <text key={d} x={x(d)} y={H-8} textAnchor="middle" fontSize="10" fill="var(--muted)" fontFamily="Manrope">{d}</text>)}
+          {sel && <line x1={x(sel)} x2={x(sel)} y1={T} y2={H-B} stroke="var(--muted)" strokeOpacity=".45" strokeWidth="1.2"/>}
+          {area && <path d={area} fill={`url(#${gid})`}/>}
+          {sets.map((s,i) => ({ s, i })).reverse().map(({ s, i }) => (
+            <g key={s.label}>
+              {paths[i] && <path d={paths[i]} fill="none" stroke={s.color} strokeWidth={i===0?2.8:2.4} strokeLinecap="round" strokeLinejoin="round"/>}
+              {s.pts.map(p => <circle key={p.d} cx={x(p.d)} cy={y(p.v)} r={sel===p.d?4.5:2.4} fill={s.color} stroke="#fff" strokeWidth={sel===p.d?2:0}/>)}
+            </g>
+          ))}
+        </svg>
+        {empty && <div className="absolute inset-0 flex items-center justify-center text-sm t-muted text-center px-8">Compila i primi giorni per vedere il grafico prendere forma.</div>}
+      </div>
+      <div className="mt-2 min-h-[22px] text-sm text-center t-muted">
+        {sel ? (
+          <span><b style={{ color:'var(--text)' }}>{sel} {MONTHS_SHORT[month]}</b>{sets.map(s => { const v = selEntry ? s.get(selEntry) : null; return <span key={s.label}> · {s.label.toLowerCase()} {v==null ? '–' : fmt(v)+unit}</span>; })}</span>
+        ) : (!empty && <span>Tocca il grafico per vedere un giorno</span>)}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Componenti UI ---------- */
+function Stepper({ icon, label, hint, value, step, min=0, max, unit, onChange, tint, children, inputClass='w-20 text-[32px]' }){
+  const [txt, setTxt] = useState(fmt(value));
+  const [focus, setFocus] = useState(false);
+  useEffect(() => { if(!focus) setTxt(fmt(value)); }, [value, focus]);
+  const set = v => onChange(round2(Math.min(max, Math.max(min, v))));
+  const commit = () => {
+    const n = parseFloat(String(txt).replace(',','.'));
+    if(!isNaN(n)) set(n); setFocus(false);
+  };
+  return (
+    <div className="card p-4 fade-in">
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background:tint, color:'var(--primary)' }}>
+          <Icon name={icon} size={20} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="font-semibold leading-tight">{label}</div>
+          <div className="text-xs t-muted">{hint}</div>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <button aria-label={'Diminuisci '+label} onClick={()=>set(value-step)} className="press w-14 h-14 rounded-2xl t-bg-soft flex items-center justify-center t-text-primary">
+          <Icon name="Minus" size={22} />
+        </button>
+        <label className="flex-1 h-14 rounded-2xl t-bg-field flex items-center justify-center gap-1 cursor-text">
+          <input
+            value={focus ? txt : fmt(value)}
+            inputMode="decimal"
+            aria-label={label}
+            onFocus={e => { setFocus(true); setTxt(fmt(value)); const t=e.target; setTimeout(()=>t.select(),0); }}
+            onChange={e => setTxt(e.target.value)}
+            onBlur={commit}
+            onKeyDown={e => { if(e.key==='Enter') e.target.blur(); }}
+            className={inputClass+" bg-transparent text-center font-display font-semibold leading-none"}
+            style={{ color:'var(--text)' }}
+          />
+          <span className="text-sm t-muted font-medium">{unit}</span>
+        </label>
+        <button aria-label={'Aumenta '+label} onClick={()=>set(value+step)} className="press w-14 h-14 rounded-2xl t-bg-primary flex items-center justify-center shadow-sm">
+          <Icon name="Plus" size={22} />
+        </button>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ScaleRow({ label, icon, value, onChange, labels, icons }){
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <span className="flex items-center gap-2 text-sm font-semibold"><Icon name={icon} size={16} /> {label}</span>
+        <span className="text-xs t-muted font-medium">{value ? labels[value-1] : 'Tocca per scegliere'}</span>
+      </div>
+      <div className="grid grid-cols-5 gap-2">
+        {[1,2,3,4,5].map(n => {
+          const on = value===n;
+          return (
+            <button key={n} onClick={()=>onChange(on ? 0 : n)} aria-pressed={on} aria-label={label+' '+labels[n-1]}
+              className="press h-12 rounded-2xl flex items-center justify-center font-bold"
+              style={ on ? { background:'var(--primary)', color:'var(--onPrimary)' } : { background:'var(--field)', color:'var(--text)' } }>
+              {icons ? <Icon name={icons[n-1]} size={21} /> : n}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TimeField({ label, sub, icon, value, onChange }){
+  return (
+    <label className="rounded-2xl t-bg-field p-3 flex flex-col gap-1 cursor-pointer">
+      <span className="flex items-center gap-1.5 text-xs font-semibold t-muted"><Icon name={icon} size={14} />{label}</span>
+      <input type="time" value={value||''} onChange={e=>onChange(e.target.value)}
+        className="bg-transparent font-display text-[28px] font-semibold leading-none w-full min-h-[34px]" style={{ color:'var(--text)' }} />
+      <span className="text-[10px] t-muted">{sub}</span>
+    </label>
+  );
+}
+
+function MiniCounter({ icon, label, value, onChange }){
+  return (
+    <div className="rounded-2xl t-bg-field p-3">
+      <div className="flex items-center gap-1.5 text-xs font-semibold t-muted"><Icon name={icon} size={14} />{label}</div>
+      <div className="mt-2 flex items-center justify-between">
+        <button aria-label={'Togli '+label} onClick={()=>onChange(Math.max(0,(value||0)-1))} className="press w-11 h-11 rounded-xl flex items-center justify-center" style={{ background:'var(--card)' }}><Icon name="Minus" size={18} /></button>
+        <span className="font-display text-[32px] font-semibold leading-none">{value||0}</span>
+        <button aria-label={'Aggiungi '+label} onClick={()=>onChange(Math.min(15,(value||0)+1))} className="press w-11 h-11 rounded-xl t-bg-primary flex items-center justify-center"><Icon name="Plus" size={18} /></button>
+      </div>
+    </div>
+  );
+}
+
+function SectionHead({ icon, title, right, color }){
+  return (
+    <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center gap-2">
+        <Icon name={icon} size={18} style={{ color: color || 'var(--primary)' }} />
+        <div className="font-display text-2xl font-semibold">{title}</div>
+      </div>
+      {right}
+    </div>
+  );
+}
+
+function Segmented({ view, setView, onToday }){
+  const opts = [{ id:'day', label:'Giorno', icon:'List' }, { id:'cal', label:'Calendario', icon:'CalendarDays' }];
+  return (
+    <div className="flex items-center gap-2">
+      <div className="relative flex-1 grid grid-cols-2 p-1.5 rounded-full t-bg-soft">
+        <div className="absolute top-1.5 bottom-1.5 rounded-full shadow-sm transition-all duration-300"
+          style={{ width:'calc(50% - 6px)', left: view==='day' ? 6 : 'calc(50%)', background:'var(--card)' }} />
+        {opts.map(o => (
+          <button key={o.id} onClick={()=>setView(o.id)} className="relative z-10 h-11 rounded-full flex items-center justify-center gap-2 text-sm font-semibold press"
+            style={{ color: view===o.id ? 'var(--text)' : 'var(--muted)' }}>
+            <Icon name={o.icon} size={17} /> {o.label}
+          </button>
+        ))}
+      </div>
+      <button onClick={onToday} className="press h-14 px-5 rounded-full t-bg-primary font-semibold text-sm flex items-center gap-1.5 shadow-md">
+        <Icon name="CalendarCheck" size={17} /> Oggi
+      </button>
+    </div>
+  );
+}
+
+function MonthPicker({ open, year, month, onClose, onPick }){
+  const [y, setY] = useState(year);
+  useEffect(() => { if(open) setY(year); }, [open, year]);
+  if(!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/25 fade-in" />
+      <div className="relative w-full max-w-md mx-auto sheet-in rounded-t-[32px] p-6 pb-10" style={{ background:'var(--bg)', paddingBottom:'max(env(safe-area-inset-bottom), 28px)' }} onClick={e=>e.stopPropagation()}>
+        <div className="w-10 h-1.5 rounded-full mx-auto mb-5" style={{ background:'var(--muted)', opacity:.3 }} />
+        <div className="flex items-center justify-between mb-5">
+          <button aria-label="Anno precedente" onClick={()=>setY(y-1)} className="press w-12 h-12 rounded-full t-bg-soft flex items-center justify-center"><Icon name="ChevronLeft" /></button>
+          <div className="font-display text-3xl font-semibold">{y}</div>
+          <button aria-label="Anno successivo" onClick={()=>setY(y+1)} className="press w-12 h-12 rounded-full t-bg-soft flex items-center justify-center"><Icon name="ChevronRight" /></button>
+        </div>
+        <div className="grid grid-cols-3 gap-2.5">
+          {MONTHS.map((m,i) => {
+            const active = i===month && y===year;
+            const s = THEMES[i];
+            return (
+              <button key={m} onClick={()=>onPick(y,i)} className="press h-16 rounded-2xl flex flex-col items-center justify-center gap-0.5"
+                style={ active ? { background:'var(--primary)', color:'var(--onPrimary)' } : { background:'var(--card)', border:'1px solid var(--line)' } }>
+                <span className="font-semibold text-sm">{m}</span>
+                <span className="text-[10px] opacity-70 flex items-center gap-1"><Icon name={s.icon} size={11} />{s.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Vista giornaliera ---------- */
+function DayView({ year, month, day, dim, data, entry, update, setDay, shiftDay, isTodayFn, S, monthEntries, streaks, cyc }){
+  const stripRef = useRef(null);
+  const [showList, setShowList] = useState(false);
+  useEffect(() => {
+    const el = stripRef.current?.querySelector(`[data-day="${day}"]`);
+    if(el && stripRef.current){
+      const s = stripRef.current;
+      s.scrollTo({ left: el.offsetLeft - s.clientWidth/2 + el.clientWidth/2, behavior:'smooth' });
+    }
+  }, [day, month, year]);
+
+  const date = new Date(year, month, day);
+  const done = habitsDone(entry).length;
+  const toggle = id => update(cur => ({ habits: { ...cur.habits, [id]: !cur.habits?.[id] } }));
+  const waterGoal = 2;
+  const slept = sleepFromTimes(entry.bed, entry.wake);
+  const toggleSym = t => update(cur => { const a = cur.symptoms||[]; return { symptoms: a.includes(t) ? a.filter(x=>x!==t) : [...a, t] }; });
+  const phase = cyc?.map?.[keyOf(year, month, day)];
+  const toggleTag = t => update(cur => { const tags = cur.skinTags||[]; return { skinTags: tags.includes(t) ? tags.filter(x=>x!==t) : [...tags, t] }; });
+  const cycleDay = (() => {
+    if(!entry.cycle) return 0;
+    let n = 0, d = new Date(year, month, day);
+    while(data[keyOf(d.getFullYear(), d.getMonth(), d.getDate())]?.cycle){ n++; d.setDate(d.getDate()-1); }
+    return n;
+  })();
+
+  return (
+    <div className="space-y-4">
+      <div className="card p-4 fade-in">
+        <div className="flex items-center justify-between">
+          <button aria-label="Giorno precedente" onClick={()=>shiftDay(-1)} className="press w-12 h-12 rounded-full t-bg-soft flex items-center justify-center"><Icon name="ChevronLeft" /></button>
+          <div className="text-center">
+            <div className="text-[11px] uppercase tracking-[0.22em] t-muted font-semibold">{WD_LONG[date.getDay()]}</div>
+            <div className="font-display text-[34px] leading-tight font-semibold">{day} {MONTHS[month].toLowerCase()}</div>
+            {isTodayFn(day) && <div className="inline-block mt-0.5 text-[10px] uppercase tracking-widest font-bold px-2.5 py-1 rounded-full t-bg-soft2">Oggi</div>}
+          </div>
+          <button aria-label="Giorno successivo" onClick={()=>shiftDay(1)} className="press w-12 h-12 rounded-full t-bg-soft flex items-center justify-center"><Icon name="ChevronRight" /></button>
+        </div>
+        <div ref={stripRef} className="no-scrollbar mt-4 -mx-1 px-1 flex gap-2 overflow-x-auto snap-x">
+          {monthEntries.map(({ d, e }) => {
+            const active = d===day; const filled = hasData(e); const today = isTodayFn(d);
+            const wd = WD_SHORT_JS[new Date(year,month,d).getDay()];
+            return (
+              <button key={d} data-day={d} onClick={()=>setDay(d)} className="press snap-center shrink-0 w-12 h-16 rounded-2xl flex flex-col items-center justify-center"
+                style={ active ? { background:'var(--primary)', color:'var(--onPrimary)' } : { background: today ? 'var(--soft2)' : 'var(--field)' } }>
+                <span className="text-[10px] uppercase opacity-70 font-semibold">{wd}</span>
+                <span className="text-base font-bold leading-tight">{d}</span>
+                <span className="w-1.5 h-1.5 rounded-full mt-0.5" style={{ background: filled ? (active ? 'var(--onPrimary)' : 'var(--accent)') : 'transparent' }} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card p-4 fade-in">
+        <SectionHead icon="HeartPulse" title="Come ti senti" />
+        <ScaleRow label="Umore" icon="Smile" value={entry.mood} labels={MOOD_LABELS} icons={MOOD_FACES} onChange={v => update({ mood:v })} />
+        <div className="h-4" />
+        <ScaleRow label="Energia" icon="Zap" value={entry.energy} labels={ENERGY_LABELS} icons={ENERGY_ICONS} onChange={v => update({ energy:v })} />
+        <div className="h-4" />
+        <ScaleRow label="Stress" icon="Waves" value={entry.stress} labels={STRESS_LABELS} onChange={v => update({ stress:v })} />
+      </div>
+
+      <div className="card p-4 fade-in">
+        <SectionHead icon="BedDouble" title="Orari del sonno" />
+        <div className="grid grid-cols-2 gap-2.5">
+          <TimeField label="Addormentamento" sub="la sera prima" icon="MoonStar" value={entry.bed} onChange={v => update(cur => { const h = sleepFromTimes(v, cur.wake); return h!=null ? { bed:v, sleep:h } : { bed:v }; })} />
+          <TimeField label="Sveglia" sub="la mattina" icon="Sunrise" value={entry.wake} onChange={v => update(cur => { const h = sleepFromTimes(cur.bed, v); return h!=null ? { wake:v, sleep:h } : { wake:v }; })} />
+        </div>
+        <div className="mt-3 text-center text-xs t-muted font-semibold flex items-center justify-center gap-1.5">
+          {slept != null
+            ? <><Icon name="Check" size={14} /> Hai dormito {fmt(slept)} h · calcolate in automatico</>
+            : <><Icon name="Info" size={14} /> Inserisci i due orari: le ore di sonno si calcolano da sole</>}
+        </div>
+      </div>
+
+      <Stepper icon="Moon" label="Sonno" hint={slept!=null ? "Calcolate dagli orari · puoi correggerle" : "Ore dormite stanotte"} value={entry.sleep} step={0.5} max={16} unit="h" tint="var(--soft)"
+        onChange={v => update({ sleep:v })} />
+      <Stepper icon="GraduationCap" label="Studio" hint="Ore totali di studio" value={entry.study} step={0.5} max={16} unit="h" tint="var(--soft2)"
+        onChange={v => update({ study:v })} />
+      <Stepper icon="Droplets" label="Acqua" hint={`Litri bevuti · obiettivo ${waterGoal} L`} value={entry.water} step={0.25} max={6} unit="L" tint="var(--soft)"
+        onChange={v => update({ water:v })}>
+        <div className="mt-3 h-2.5 rounded-full t-bg-field overflow-hidden">
+          <div className="h-full rounded-full bar-anim" style={{ width: Math.min(100, entry.water/waterGoal*100)+'%', background:'var(--accent)' }} />
+        </div>
+      </Stepper>
+
+      <div className="card p-4 fade-in">
+        <SectionHead icon="Coffee" title="Caffè e tè"
+          right={<span className="text-sm font-semibold px-3 py-1 rounded-full t-bg-soft">{(entry.coffee||0)+(entry.tea||0)} tazze</span>} />
+        <div className="grid grid-cols-2 gap-2.5">
+          <MiniCounter icon="Coffee" label="Caffè" value={entry.coffee} onChange={v => update({ coffee:v })} />
+          <MiniCounter icon="Leaf" label="Tè" value={entry.tea} onChange={v => update({ tea:v })} />
+        </div>
+      </div>
+
+      <Stepper icon="Footprints" label="Passi" hint="Passi fatti oggi" value={entry.steps} step={500} max={80000} unit="passi" tint="var(--soft2)"
+        inputClass="w-24 text-[28px]" onChange={v => update({ steps:Math.round(v) })}>
+        <div className="mt-3">
+          <div className="text-xs font-semibold t-muted mb-1.5 flex items-center gap-1.5"><Icon name="Activity" size={14} /> Altra attività sportiva (facoltativa)</div>
+          <input value={entry.activity} maxLength={80} onChange={e => update({ activity:e.target.value })}
+            placeholder="Es. yoga 30 min, nuoto, bici…"
+            className="w-full h-12 rounded-2xl t-bg-field px-4 placeholder:opacity-60" style={{ color:'var(--text)' }} />
+        </div>
+      </Stepper>
+
+      <div className="card p-4 fade-in">
+        <div className="flex items-center justify-between mb-3">
+          <div className="font-display text-2xl font-semibold">Abitudini</div>
+          <div className="text-sm font-semibold px-3 py-1 rounded-full t-bg-soft">{done}/{HABITS.length}</div>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          {HABITS.map((h,i) => {
+            const on = !!entry.habits?.[h.id];
+            const c = S.dots[i];
+            return (
+              <button key={h.id} onClick={()=>toggle(h.id)} aria-pressed={on}
+                className={'press min-h-[60px] rounded-2xl px-3 py-2.5 flex items-center gap-2.5 text-left ' + (i===HABITS.length-1 && HABITS.length%2===1 ? 'col-span-2' : '')}
+                style={ on ? { background:c, color:'#fff', boxShadow:`0 8px 18px -10px ${c}` } : { background:'var(--field)', color:'var(--text)' } }>
+                <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: on ? 'rgba(255,255,255,.22)' : 'var(--card)', color: on ? '#fff' : c }}>
+                  <Icon name={on ? 'Check' : h.icon} size={17} stroke={on?2.4:1.8} />
+                </span>
+                <span className="flex-1 text-[13px] font-semibold leading-tight">{h.label}</span>
+                {streaks?.[h.id]?.cur >= 2 && (
+                  <span className="flex items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded-full shrink-0"
+                    style={{ background: on ? 'rgba(255,255,255,.22)' : 'var(--card)', color: on ? '#fff' : c }}>
+                    <Icon name="Flame" size={12} stroke={2.2} />{streaks[h.id].cur}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card p-4 fade-in">
+        <SectionHead icon="ScanFace" title="Stato della pelle" />
+        <ScaleRow label="Com’è oggi" icon="Sparkle" value={entry.skin} labels={SKIN_LABELS} onChange={v => update({ skin:v })} />
+        <div className="flex flex-wrap gap-2 mt-3">
+          {SKIN_TAGS.map(t => {
+            const on = (entry.skinTags||[]).includes(t);
+            return (
+              <button key={t} onClick={()=>toggleTag(t)} aria-pressed={on} className="press h-10 px-4 rounded-full text-[13px] font-semibold"
+                style={ on ? { background:'var(--accent)', color:'#fff' } : { background:'var(--field)', color:'var(--text)' } }>
+                {t}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card p-4 fade-in">
+        <SectionHead icon="Droplet" title="Ciclo" color={CYCLE_COLOR}
+          right={cycleDay > 0
+            ? <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ background:hexA(CYCLE_COLOR,.14), color:CYCLE_COLOR }}>Giorno {cycleDay}</span>
+            : phase && <span className="text-[11px] font-bold px-3 py-1 rounded-full" style={ phase==='predicted' ? { background:hexA(CYCLE_COLOR,.12), color:CYCLE_COLOR } : { background:hexA(FERTILE_COLOR,.15), color:FERTILE_COLOR } }>{PHASE_LABEL[phase]}</span>} />
+        <div className="grid grid-cols-4 gap-2">
+          {CYCLE_OPTS.map(o => {
+            const on = (entry.cycle||'') === o.v;
+            return (
+              <button key={o.l} onClick={()=>update({ cycle:o.v })} aria-pressed={on} className="press h-12 rounded-2xl text-[12px] font-semibold"
+                style={ on ? { background: o.v ? CYCLE_COLOR : 'var(--primary)', color:'#fff' } : { background:'var(--field)', color:'var(--text)' } }>
+                {o.l}
+              </button>
+            );
+          })}
+        </div>
+        <div className="text-xs font-semibold t-muted mt-4 mb-2">Sintomi</div>
+        <div className="flex flex-wrap gap-2">
+          {CYCLE_SYMPTOMS.map(t => {
+            const on = (entry.symptoms||[]).includes(t);
+            return (
+              <button key={t} onClick={()=>toggleSym(t)} aria-pressed={on} className="press h-10 px-4 rounded-full text-[13px] font-semibold"
+                style={ on ? { background:CYCLE_COLOR, color:'#fff' } : { background:'var(--field)', color:'var(--text)' } }>{t}</button>
+            );
+          })}
+        </div>
+        <div className="mt-4 rounded-2xl p-3.5 text-sm" style={{ background:hexA(FERTILE_COLOR,.1) }}>
+          {cyc?.starts?.length ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2"><Icon name="CalendarClock" size={16} style={{ color:CYCLE_COLOR }} />Prossimo ciclo previsto: <b>{shortDate(cyc.nextStart)}</b></div>
+              {cyc.fertileStart && <div className="flex items-center gap-2"><Icon name="Egg" size={16} style={{ color:FERTILE_COLOR }} />Finestra fertile: <b>{shortDate(cyc.fertileStart)}{cyc.fertileEnd ? ' – '+shortDate(cyc.fertileEnd) : ''}</b></div>}
+              <div className="flex items-center gap-2 t-muted text-xs"><Icon name="RefreshCw" size={14} />Ciclo medio {cyc.cycleLen} giorni · durata {cyc.periodLen} giorni{cyc.starts.length < 2 ? ' (stima standard finché non registri due cicli)' : ''}</div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2"><Icon name="Egg" size={16} style={{ color:FERTILE_COLOR }} /><span>Segna i giorni di ciclo: l’app stimerà da sola i giorni fertili e il prossimo ciclo.</span></div>
+          )}
+          <div className="text-[11px] t-muted mt-2">Stima indicativa basata sui cicli registrati: non usarla come metodo contraccettivo.</div>
+        </div>
+      </div>
+
+      <div className="card p-4 fade-in">
+        <div className="flex items-center gap-2 mb-2">
+          <Icon name="Heart" size={18} className="t-accent" />
+          <div className="font-display text-2xl font-semibold">Una cosa bella fatta oggi</div>
+        </div>
+        <textarea value={entry.note} maxLength={280} rows={3}
+          onChange={e => update({ note:e.target.value })}
+          placeholder="Anche piccola: un caffè al sole, una pagina letta, una telefonata…"
+          className="w-full rounded-2xl t-bg-field p-4 resize-none leading-relaxed placeholder:opacity-60"
+          style={{ color:'var(--text)' }} />
+        <div className="text-right text-[11px] t-muted mt-1">{entry.note.length}/280 · salvataggio automatico</div>
+      </div>
+
+      <div className="card p-2 fade-in">
+        <button onClick={()=>setShowList(!showList)} className="press w-full h-12 px-3 flex items-center justify-between rounded-2xl">
+          <span className="flex items-center gap-2 font-semibold"><Icon name="List" size={18} /> Lista del mese</span>
+          <Icon name={showList ? 'ChevronUp' : 'ChevronDown'} size={18} className="t-muted" />
+        </button>
+        {showList && (
+          <div className="pb-1">
+            {monthEntries.map(({ d, e }) => {
+              const dd = habitsDone(e);
+              return (
+                <button key={d} onClick={()=>{ setDay(d); window.scrollTo({ top:0, behavior:'smooth' }); }}
+                  className="press w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left"
+                  style={ d===day ? { background:'var(--soft)' } : {} }>
+                  <div className="w-10 text-center">
+                    <div className="font-bold leading-none">{d}</div>
+                    <div className="text-[10px] uppercase t-muted">{WD_SHORT_JS[new Date(year,month,d).getDay()]}</div>
+                  </div>
+                  <div className="flex-1 flex flex-wrap gap-1">
+                    {HABITS.map((h,i) => e?.habits?.[h.id] ? <span key={h.id} className="w-2.5 h-2.5 rounded-full" style={{ background:S.dots[i] }} /> : null)}
+                    {!dd.length && <span className="text-xs t-muted">{hasData(e) ? '' : '—'}</span>}
+                  </div>
+                  <div className="text-xs t-muted text-right whitespace-nowrap">
+                    {e?.sleep>0 && <span>{fmt(e.sleep)}h</span>}{e?.water>0 && <span> · {fmt(e.water)}L</span>}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Vista calendario ---------- */
+function CalendarView({ year, month, dim, day, monthEntries, onPick, isTodayFn, S, cyc }){
+  const offset = (new Date(year, month, 1).getDay()+6)%7;
+  const cells = [...Array(offset).fill(null), ...monthEntries];
+  return (
+    <div className="card p-4 fade-in">
+      <div className="grid grid-cols-7 gap-1.5 mb-1.5">
+        {WD.map(w => <div key={w} className="text-center text-[10px] uppercase tracking-wider font-bold t-muted py-1">{w}</div>)}
+      </div>
+      <div className="grid grid-cols-7 gap-1.5">
+        {cells.map((c, i) => {
+          if(!c) return <div key={'x'+i} />;
+          const { d, e } = c; const today = isTodayFn(d); const active = d===day;
+          return (
+            <button key={d} onClick={()=>onPick(d)} className="press relative min-h-[58px] rounded-2xl pt-1.5 pb-2 px-0.5 flex flex-col items-center"
+              style={{ background: active ? 'var(--soft)' : 'var(--field)', boxShadow: today ? 'inset 0 0 0 2px var(--primary)' : 'none' }}>
+              <span className="text-[13px] font-bold" style={{ color: today ? 'var(--primary)' : 'var(--text)' }}>{d}</span>
+              <span className="mt-1 flex flex-wrap justify-center gap-[3px] max-w-[30px]">
+                {HABITS.map((h,hi) => e?.habits?.[h.id] ? <span key={h.id} className="w-[6px] h-[6px] rounded-full" style={{ background:S.dots[hi] }} /> : null)}
+              </span>
+              {e?.cycle && <span className="absolute bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-5 rounded-full" style={{ background:CYCLE_COLOR }} />}
+              {!e?.cycle && cyc?.map?.[keyOf(year,month,d)]==='predicted' && <span className="absolute bottom-1 left-1/2 -translate-x-1/2 h-[3px] w-5 rounded-full" style={{ background:CYCLE_COLOR, opacity:.35 }} />}
+              {(() => { const ph = cyc?.map?.[keyOf(year,month,d)]; if(ph==='fertile') return <span className="absolute top-1.5 right-1.5 w-[6px] h-[6px] rounded-full" style={{ background:FERTILE_COLOR }} />;
+                if(ph==='ovulation') return <span className="absolute top-1 right-1 w-[9px] h-[9px] rounded-full" style={{ border:`2px solid ${FERTILE_COLOR}` }} />; return null; })()}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-4 pt-3 border-t flex flex-wrap gap-x-3 gap-y-1.5" style={{ borderColor:'var(--line)' }}>
+        {HABITS.map((h,i) => (
+          <span key={h.id} className="flex items-center gap-1.5 text-[11px] t-muted font-medium">
+            <span className="w-2 h-2 rounded-full" style={{ background:S.dots[i] }} />{h.label}
+          </span>
+        ))}
+        <span className="flex items-center gap-1.5 text-[11px] t-muted font-medium">
+          <span className="w-3 h-[3px] rounded-full" style={{ background:CYCLE_COLOR }} />Ciclo
+        </span>
+        <span className="flex items-center gap-1.5 text-[11px] t-muted font-medium">
+          <span className="w-3 h-[3px] rounded-full" style={{ background:CYCLE_COLOR, opacity:.35 }} />Ciclo previsto
+        </span>
+        <span className="flex items-center gap-1.5 text-[11px] t-muted font-medium">
+          <span className="w-2 h-2 rounded-full" style={{ background:FERTILE_COLOR }} />Fertile
+        </span>
+        <span className="flex items-center gap-1.5 text-[11px] t-muted font-medium">
+          <span className="w-2.5 h-2.5 rounded-full" style={{ border:`2px solid ${FERTILE_COLOR}` }} />Ovulazione
+        </span>
+      </div>
+      <div className="text-center text-xs t-muted mt-3">Tocca un giorno per compilarlo o modificarlo</div>
+    </div>
+  );
+}
+
+/* ---------- Obiettivo palestra ---------- */
+function GymCard({ count, target, weekCount, expected, isCurrent }){
+  const pct = Math.min(100, target ? count/target*100 : 0);
+  const reached = count >= target;
+  const left = Math.max(0, target-count);
+  return (
+    <div className="card p-5 fade-in overflow-hidden relative">
+      <div className="flex items-start justify-between">
+        <div>
+          <div className="text-[11px] uppercase tracking-[0.2em] t-muted font-bold">Obiettivo palestra</div>
+          <div className="font-display text-2xl font-semibold mt-0.5">Almeno 3 volte a settimana</div>
+        </div>
+        <div className="w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: reached ? 'var(--primary)' : 'var(--soft)', color: reached ? 'var(--onPrimary)' : 'var(--primary)' }}>
+          <Icon name={reached ? 'Trophy' : 'Dumbbell'} size={22} />
+        </div>
+      </div>
+      <div className="flex items-end gap-2 mt-3">
+        <span className="font-display text-5xl font-semibold leading-none">{count}</span>
+        <span className="t-muted text-lg mb-1">/ {target} allenamenti</span>
+      </div>
+      <div className="mt-3 h-3.5 rounded-full t-bg-field overflow-hidden">
+        <div className="h-full rounded-full bar-anim" style={{ width:pct+'%', background:'linear-gradient(90deg, var(--accent), var(--primary))' }} />
+      </div>
+      <div className="mt-3 text-sm font-semibold">
+        {reached ? 'Obiettivo del mese raggiunto. Complimenti!' : `Mancano ${left} allenament${left===1?'o':'i'} al traguardo`}
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs t-muted">
+          <span>Questa settimana</span>
+          <span className="flex gap-1">
+            {[0,1,2].map(i => <span key={i} className="w-3 h-3 rounded-full" style={{ background: i<weekCount ? 'var(--primary)' : 'var(--field)', border:'1px solid var(--line)' }} />)}
+          </span>
+          <span className="font-semibold" style={{ color:'var(--text)' }}>{weekCount}/3</span>
+        </div>
+        {isCurrent && !reached && (
+          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full t-bg-soft2">
+            {count >= expected ? 'In linea' : `Indietro di ${expected-count}`}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- KPI ---------- */
+function Kpi({ icon, label, value, unit, sub }){
+  return (
+    <div className="card p-4 fade-in">
+      <div className="flex items-center gap-2 t-muted text-xs font-semibold"><Icon name={icon} size={15} />{label}</div>
+      <div className="mt-2 flex items-baseline gap-1">
+        <span className="font-display text-4xl font-semibold leading-none">{value}</span>
+        <span className="t-muted text-sm">{unit}</span>
+      </div>
+      {sub && <div className="text-[11px] t-muted mt-1">{sub}</div>}
+    </div>
+  );
+}
+
+function HabitTotals({ counts, elapsed, S, streaks }){
+  return (
+    <div className="card p-5 fade-in">
+      <div className="font-display text-2xl font-semibold">Totale abitudini</div>
+      <div className="text-xs t-muted mb-3">Giorni completati nel mese{elapsed ? ` · su ${elapsed} trascorsi` : ''}</div>
+      <div className="space-y-3">
+        {HABITS.map((h,i) => {
+          const n = counts[h.id]||0; const pct = elapsed ? Math.min(100, n/elapsed*100) : 0;
+          return (
+            <div key={h.id} className="flex items-center gap-3">
+              <span className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ background:'var(--field)', color:S.dots[i] }}><Icon name={h.icon} size={17} /></span>
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between text-sm">
+                  <span className="font-semibold truncate">{h.label}</span>
+                  <span className="font-bold">{n}<span className="t-muted font-medium"> gg</span></span>
+                </div>
+                <div className="mt-1.5 h-2 rounded-full t-bg-field overflow-hidden">
+                  <div className="h-full rounded-full bar-anim" style={{ width:pct+'%', background:S.dots[i] }} />
+                </div>
+                <div className="mt-1 text-[11px] t-muted flex items-center gap-1">
+                  <Icon name="Flame" size={12} style={{ color:S.dots[i] }} />
+                  Serie attuale <b style={{ color:'var(--text)' }}>{streaks?.[h.id]?.cur||0}</b> · record <b style={{ color:'var(--text)' }}>{streaks?.[h.id]?.best||0}</b> giorni
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- CSV ---------- */
+function buildCSV(rows, cmap={}){
+  const head = ['Data','Giorno','Umore (1-5)','Energia (1-5)','Stress (1-5)','Addormentamento','Sveglia','Sonno (ore)','Studio (ore)','Acqua (L)','Caffè','Tè','Passi','Altra attività', ...HABITS.map(h=>h.label), 'Pelle (1-5)','Note pelle','Ciclo','Sintomi ciclo','Fase stimata','Una cosa bella fatta oggi'];
+  const num = n => String(round2(n||0)).replace('.',',');
+  const esc = s => '"' + String(s||'').replace(/"/g,'""').replace(/\r?\n/g,' ') + '"';
+  const lines = [head.map(esc).join(';')];
+  rows.forEach(({ key, e }) => {
+    const [y,m,d] = key.split('-').map(Number);
+    const wd = WD_LONG[new Date(y,m-1,d).getDay()];
+    const en = { ...emptyEntry(), ...(e||{}) };
+    lines.push([ `${pad(d)}/${pad(m)}/${y}`, wd, en.mood||'', en.energy||'', en.stress||'', en.bed||'', en.wake||'',
+      num(en.sleep), num(en.study), num(en.water), en.coffee||0, en.tea||0, en.steps||0, esc(en.activity),
+      ...HABITS.map(h => en.habits?.[h.id] ? 'Sì' : 'No'), en.skin||'', esc((en.skinTags||[]).join(', ')), en.cycle||'', esc((en.symptoms||[]).join(', ')), PHASE_LABEL[cmap[key]]||'', esc(en.note) ].join(';'));
+  });
+  return '\ufeff' + lines.join('\r\n');
+}
+function downloadFile(name, content){
+  const blob = new Blob([content], { type:'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+}
+
+/* ---------- App ---------- */
+function App(){
+  const now = new Date();
+  const [data, setData] = useState(loadData);
+  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(now.getMonth());
+  const [day, setDay] = useState(now.getDate());
+  const [view, setView] = useState(() => loadPref('view','day'));
+  const [picker, setPicker] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const firstRun = useRef(true);
+
+  useEffect(() => {
+    if(firstRun.current){ firstRun.current = false; return; }
+    if(saveData(data)){ setSaved(true); const t = setTimeout(()=>setSaved(false), 1300); return () => clearTimeout(t); }
+  }, [data]);
+  useEffect(() => savePref('view', view), [view]);
+
+  const S = THEMES[month];
+  useEffect(() => {
+    const r = document.documentElement;
+    Object.entries(S.vars).forEach(([k,v]) => r.style.setProperty('--'+k, v));
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', S.vars.bg);
+  }, [month]);
+
+  const dim = dimOf(year, month);
+  const curDay = Math.min(day, dim);
+  const isCurrent = year===now.getFullYear() && month===now.getMonth();
+  const isFuture = year>now.getFullYear() || (year===now.getFullYear() && month>now.getMonth());
+  const isTodayFn = d => isCurrent && d===now.getDate();
+  const elapsed = isCurrent ? now.getDate() : isFuture ? 0 : dim;
+
+  const goMonth = (y, m) => {
+    const d = new Date(y, m, 1); const ny = d.getFullYear(), nm = d.getMonth();
+    setYear(ny); setMonth(nm);
+    setDay(ny===now.getFullYear() && nm===now.getMonth() ? now.getDate() : 1);
+  };
+  const goToday = () => { setYear(now.getFullYear()); setMonth(now.getMonth()); setDay(now.getDate()); setView('day'); window.scrollTo({ top:0, behavior:'smooth' }); };
+  const shiftDay = delta => { const d = new Date(year, month, curDay+delta); setYear(d.getFullYear()); setMonth(d.getMonth()); setDay(d.getDate()); };
+
+  const key = keyOf(year, month, curDay);
+  const entry = { ...emptyEntry(), ...(data[key]||{}) };
+  const update = p => setData(prev => {
+    const cur = { ...emptyEntry(), ...(prev[key]||{}) };
+    const patch = typeof p === 'function' ? p(cur) : p;
+    return { ...prev, [key]: { ...cur, ...patch } };
+  });
+
+  const monthEntries = useMemo(() => Array.from({ length:dim }, (_,i) => {
+    const k = keyOf(year, month, i+1); return { d:i+1, key:k, e:data[k] };
+  }), [data, year, month, dim]);
+
+  const stats = useMemo(() => {
+    const avg = a => a.length ? a.reduce((s,v)=>s+v,0)/a.length : 0;
+    const sleep = monthEntries.map(x=>x.e?.sleep||0).filter(v=>v>0);
+    const water = monthEntries.map(x=>x.e?.water||0).filter(v=>v>0);
+    const study = monthEntries.map(x=>x.e?.study||0);
+    const studyTotal = study.reduce((s,v)=>s+v,0);
+    const studyDays = study.filter(v=>v>0).length;
+    const counts = Object.fromEntries(HABITS.map(h => [h.id, monthEntries.filter(x=>x.e?.habits?.[h.id]).length]));
+    const pos = f => monthEntries.map(x => x.e?.[f]||0).filter(v => v>0);
+    const steps = pos('steps');
+    return { avgSleep:avg(sleep), avgWater:avg(water), studyTotal, avgStudy: studyDays ? studyTotal/studyDays : 0,
+      avgMood:avg(pos('mood')), avgStress:avg(pos('stress')),
+      avgCoffee: monthEntries.filter(x=>hasData(x.e)).length ? monthEntries.reduce((a,x)=>a+(x.e?.coffee||0),0)/monthEntries.filter(x=>hasData(x.e)).length : 0,
+      avgTea: monthEntries.filter(x=>hasData(x.e)).length ? monthEntries.reduce((a,x)=>a+(x.e?.tea||0),0)/monthEntries.filter(x=>hasData(x.e)).length : 0, avgEnergy:avg(pos('energy')), avgSkin:avg(pos('skin')), moodDays:pos('mood').length, skinDays:pos('skin').length,
+      avgSteps:avg(steps), stepsDays:steps.length, totalSteps:steps.reduce((a,v)=>a+v,0),
+      avgBed:avgTime(monthEntries.map(x=>x.e?.bed), 720), avgWake:avgTime(monthEntries.map(x=>x.e?.wake)),
+      cycleDays:monthEntries.filter(x=>x.e?.cycle).length, activityDays:monthEntries.filter(x=>x.e?.activity && x.e.activity.trim()).length,
+      filled: monthEntries.filter(x=>hasData(x.e)).length, sleepDays:sleep.length, waterDays:water.length, counts };
+  }, [monthEntries]);
+
+  const streaks = useMemo(() => {
+    const res = {};
+    const t0 = new Date(); const base = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
+    const keys = Object.keys(data).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+    HABITS.forEach(h => {
+      const done = dt => !!data[keyOf(dt.getFullYear(), dt.getMonth(), dt.getDate())]?.habits?.[h.id];
+      let cur = 0; const d = new Date(base);
+      if(!done(d)) d.setDate(d.getDate()-1);
+      while(done(d)){ cur++; d.setDate(d.getDate()-1); }
+      let best = 0, run = 0, prev = null;
+      keys.forEach(k => {
+        if(!data[k]?.habits?.[h.id]) return;
+        const [yy,mm,dd] = k.split('-').map(Number); const t = Date.UTC(yy,mm-1,dd);
+        run = (prev!==null && t-prev===86400000) ? run+1 : 1; prev = t; best = Math.max(best, run);
+      });
+      res[h.id] = { cur, best:Math.max(best, cur) };
+    });
+    return res;
+  }, [data]);
+
+  const cyc = useMemo(() => computeCycle(data), [data]);
+
+  const gymTarget = Math.round(dim*3/7);
+  const gymExpected = Math.round(gymTarget * (isCurrent ? now.getDate() : dim) / dim);
+  const weekCount = useMemo(() => {
+    const sel = new Date(year, month, curDay);
+    const mon = new Date(year, month, curDay - ((sel.getDay()+6)%7));
+    let n = 0;
+    for(let i=0;i<7;i++){ const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+i);
+      if(data[keyOf(d.getFullYear(), d.getMonth(), d.getDate())]?.habits?.gym) n++; }
+    return n;
+  }, [data, year, month, curDay]);
+
+  const exportMonth = () => downloadFile(`tracker-${year}-${pad(month+1)}.csv`, buildCSV(monthEntries, cyc.map));
+  const exportAll = () => {
+    const rows = Object.keys(data).sort().filter(k => hasData(data[k])).map(k => ({ key:k, e:data[k] }));
+    downloadFile(`tracker-backup-completo-${keyOf(now.getFullYear(), now.getMonth(), now.getDate())}.csv`, buildCSV(rows, cyc.map));
+  };
+
+  return (
+    <div className="max-w-md mx-auto px-4 pb-16" style={{ paddingBottom:'max(env(safe-area-inset-bottom), 40px)' }}>
+      {/* Header */}
+      <header style={{ paddingTop:'max(env(safe-area-inset-top), 18px)' }}>
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] t-muted font-bold">
+            <Icon name={S.icon} size={14} /> <span className="truncate max-w-[250px]">{S.name} · {S.mood}</span>
+          </div>
+          <div className={'text-[11px] font-semibold flex items-center gap-1 transition-opacity duration-300 ' + (saved ? 'opacity-100' : 'opacity-0')}>
+            <Icon name="Check" size={13} /> Salvato
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-between">
+          <button aria-label="Mese precedente" onClick={()=>goMonth(year, month-1)} className="press w-12 h-12 rounded-full card flex items-center justify-center"><Icon name="ChevronLeft" /></button>
+          <button onClick={()=>setPicker(true)} className="press text-center px-3">
+            <div className="font-display text-[44px] leading-none font-semibold tracking-tight">{MONTHS[month]}</div>
+            <div className="text-sm t-muted font-semibold mt-1 flex items-center justify-center gap-1">{year} <Icon name="ChevronDown" size={14} /></div>
+          </button>
+          <button aria-label="Mese successivo" onClick={()=>goMonth(year, month+1)} className="press w-12 h-12 rounded-full card flex items-center justify-center"><Icon name="ChevronRight" /></button>
+        </div>
+        <div className="mt-5 rounded-[28px] p-5 relative overflow-hidden fade-in" key={month}
+          style={{ background:'linear-gradient(135deg, var(--soft) 0%, var(--soft2) 100%)' }}>
+          <Icon name="Quote" size={40} className="absolute -top-1 right-3 opacity-15" />
+          <p className="font-display italic text-[23px] leading-snug font-medium relative">{QUOTES[month]}</p>
+          <div className="text-[11px] uppercase tracking-[0.2em] t-muted font-bold mt-3">La frase di {MONTHS[month].toLowerCase()}</div>
+        </div>
+      </header>
+
+      {/* Selettore vista */}
+      <div className="sticky top-0 z-30 -mx-4 px-4 py-3 mt-3" style={{ background:'linear-gradient(var(--bg) 70%, transparent)', paddingTop:'max(env(safe-area-inset-top), 12px)' }}>
+        <Segmented view={view} setView={setView} onToday={goToday} />
+      </div>
+
+      <main className="mt-1 space-y-4">
+        {view==='day' ? (
+          <DayView year={year} month={month} day={curDay} dim={dim} data={data} entry={entry} update={update}
+            setDay={setDay} shiftDay={shiftDay} isTodayFn={isTodayFn} S={S} monthEntries={monthEntries} streaks={streaks} cyc={cyc} />
+        ) : (
+          <CalendarView year={year} month={month} dim={dim} day={curDay} monthEntries={monthEntries} S={S} isTodayFn={isTodayFn} cyc={cyc}
+            onPick={d => { setDay(d); setView('day'); window.scrollTo({ top:0, behavior:'smooth' }); }} />
+        )}
+
+        <div className="pt-4 px-1">
+          <div className="text-[11px] uppercase tracking-[0.22em] t-muted font-bold">Dashboard</div>
+          <div className="font-display text-3xl font-semibold">Riepilogo di {MONTHS[month].toLowerCase()}</div>
+        </div>
+
+        <GymCard count={stats.counts.gym||0} target={gymTarget} weekCount={weekCount} expected={gymExpected} isCurrent={isCurrent} />
+        <TrendChart entries={monthEntries} dim={dim} month={month} title="Sonno e studio" subtitle="Ore al giorno durante il mese" unit=" h"
+          series={[
+            { label:'Sonno', color:'var(--primary)', get:e => e.sleep>0 ? e.sleep : null },
+            { label:'Studio', color:'var(--accent)', get:e => hasData(e) ? (e.study||0) : null },
+          ]} />
+        <TrendChart entries={monthEntries} dim={dim} month={month} title="Come stai" subtitle="Umore, energia, stress e pelle · scala 1–5" icon="HeartPulse"
+          yMin={1} fixedMax={5} tickStep={1}
+          series={[
+            { label:'Umore', color:'var(--primary)', get:e => e.mood>0 ? e.mood : null },
+            { label:'Energia', color:'var(--accent)', get:e => e.energy>0 ? e.energy : null },
+            { label:'Stress', color:S.dots[3], get:e => e.stress>0 ? e.stress : null },
+            { label:'Pelle', color:S.dots[2], get:e => e.skin>0 ? e.skin : null },
+          ]} />
+
+        <div className="grid grid-cols-2 gap-3">
+          <Kpi icon="Moon" label="Sonno medio" value={fmt(Math.round(stats.avgSleep*10)/10)} unit="h" sub={`su ${stats.sleepDays} notti registrate`} />
+          <Kpi icon="Droplets" label="Acqua media" value={fmt(stats.avgWater)} unit="L/g" sub={`su ${stats.waterDays} giorni`} />
+          <Kpi icon="GraduationCap" label="Studio totale" value={fmt(Math.round(stats.studyTotal*10)/10)} unit="h" sub={`media ${fmt(Math.round(stats.avgStudy*10)/10)} h nei giorni di studio`} />
+          <Kpi icon="CalendarHeart" label="Giorni compilati" value={stats.filled} unit={`/ ${dim}`} sub="giorni con almeno un dato" />
+          <Kpi icon="Smile" label="Umore medio" value={stats.avgMood ? fmt(Math.round(stats.avgMood*10)/10) : '–'} unit="/ 5" sub={stats.avgMood ? MOOD_LABELS[Math.round(stats.avgMood)-1] : 'ancora nessun dato'} />
+          <Kpi icon="Zap" label="Energia media" value={stats.avgEnergy ? fmt(Math.round(stats.avgEnergy*10)/10) : '–'} unit="/ 5" sub={stats.avgEnergy ? ENERGY_LABELS[Math.round(stats.avgEnergy)-1] : 'ancora nessun dato'} />
+          <Kpi icon="Waves" label="Stress medio" value={stats.avgStress ? fmt(Math.round(stats.avgStress*10)/10) : '–'} unit="/ 5" sub={stats.avgStress ? STRESS_LABELS[Math.round(stats.avgStress)-1] : 'ancora nessun dato'} />
+          <Kpi icon="Coffee" label="Caffè e tè" value={fmt(Math.round(stats.avgCoffee*10)/10)} unit="caffè/g" sub={`tè: ${fmt(Math.round(stats.avgTea*10)/10)} al giorno`} />
+          <Kpi icon="MoonStar" label="Addormentamento" value={stats.avgBed || '–'} unit="" sub="orario medio" />
+          <Kpi icon="Sunrise" label="Sveglia" value={stats.avgWake || '–'} unit="" sub="orario medio" />
+          <Kpi icon="Footprints" label="Passi medi" value={Math.round(stats.avgSteps).toLocaleString('it-IT')} unit="" sub={`${stats.totalSteps.toLocaleString('it-IT')} passi in totale`} />
+          <Kpi icon="Activity" label="Altre attività" value={stats.activityDays} unit="gg" sub="giorni con sport extra" />
+          <Kpi icon="ScanFace" label="Pelle media" value={stats.avgSkin ? fmt(Math.round(stats.avgSkin*10)/10) : '–'} unit="/ 5" sub={stats.avgSkin ? SKIN_LABELS[Math.round(stats.avgSkin)-1] : 'ancora nessun dato'} />
+          <Kpi icon="Droplet" label="Giorni di ciclo" value={stats.cycleDays} unit="gg" sub="segnati nel mese" />
+        </div>
+
+        <HabitTotals counts={stats.counts} elapsed={elapsed} S={S} streaks={streaks} />
+
+        <div className="card p-5 fade-in">
+          <div className="flex items-center gap-2">
+            <Icon name="FileDown" size={20} />
+            <div className="font-display text-2xl font-semibold">Backup dei dati</div>
+          </div>
+          <p className="text-xs t-muted mt-1 mb-4">I dati restano salvati su questo telefono. Esporta un CSV a fine mese per averne una copia (si apre con Excel, Numbers o Google Fogli).</p>
+          <button onClick={exportMonth} className="press w-full h-14 rounded-2xl t-bg-primary font-semibold flex items-center justify-center gap-2 shadow-md">
+            <Icon name="Download" size={19} /> Esporta {MONTHS[month].toLowerCase()} {year} in CSV
+          </button>
+          <button onClick={exportAll} className="press w-full h-12 rounded-2xl t-bg-soft font-semibold flex items-center justify-center gap-2 mt-2.5 text-sm">
+            <Icon name="Archive" size={17} /> Esporta tutti i dati
+          </button>
+        </div>
+
+        <div className="text-center text-[11px] t-muted pt-2 pb-4">Fatto con cura · un giorno alla volta</div>
+      </main>
+
+      <MonthPicker open={picker} year={year} month={month} onClose={()=>setPicker(false)}
+        onPick={(y,m) => { goMonth(y,m); setPicker(false); }} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
