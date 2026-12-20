@@ -103,7 +103,8 @@ const HABITS = [
   { id:'fr',    label:'Francese',             icon:'Croissant' },
   { id:'piano', label:'Pianoforte',           icon:'Music' },
   { id:'walk',  label:'Passeggiata all’aperto', icon:'Footprints' },
-  { id:'skin',  label:'Skincare',             icon:'Sparkles' },
+  { id:'skin',  label:'Skincare mattina',     icon:'Sun' },
+  { id:'skinpm', label:'Skincare sera',       icon:'MoonStar' },
   { id:'nosweet', label:'No dolci',          icon:'CandyOff' },
 ];
 
@@ -115,8 +116,10 @@ const SEASON_META = {
   summer:{ label:'Estate', name:'Amalfi & Linen', icon:'Sun' },
   autumn:{ label:'Autunno', name:'Warm Latte', icon:'Leaf' },
 };
+const mixHex = (a,b,t) => { const p = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)); const A = p(a), B = p(b); return '#'+A.map((v,i) => Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
 const T = (month, mood, c, dots) => {
   const meta = SEASON_META[seasonOf(month)];
+  dots = [...dots, mixHex(c.accent, c.primary, .45)];
   return { ...meta, mood, dots, vars:{ bg:c.bg, bg2:c.bg2, card:'rgba(255,253,249,.85)', field:c.field, soft:c.soft, soft2:c.soft2,
     primary:c.primary, onPrimary:c.on||'#FFFCF7', accent:c.accent, text:c.text, muted:c.muted, line:hexA(c.text,.07), shadow:hexA(c.primary,.2) } };
 };
