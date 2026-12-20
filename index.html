@@ -62,6 +62,9 @@
   textarea, input{ font-size:16px; }
   input:focus, textarea:focus, button:focus{ outline:none; }
   button:focus-visible{ box-shadow: 0 0 0 3px var(--accent); }
+  .decor{ position:absolute; top:-40px; opacity:0; animation-name:fall; animation-timing-function:linear; animation-iteration-count:2; animation-fill-mode:both; will-change:transform; }
+  @keyframes fall{ 0%{ transform:translate(0,-40px) rotate(0deg); opacity:0; } 10%{ opacity:.85; } 88%{ opacity:.85; } 100%{ transform:translate(var(--sway),110vh) rotate(220deg); opacity:0; } }
+  @media (prefers-reduced-motion: reduce){ .decor{ display:none; } }
   .bar-anim{ transition: width .7s cubic-bezier(.2,.8,.2,1); }
 </style>
 </head>
@@ -143,6 +146,80 @@ const THEMES = [
   T(11,'Notte d’inverno', { bg:'#F6F3EE', bg2:'#E3EBF2', field:'#F0EDE7', soft:'#E4EBF2', soft2:'#ECE4DA', primary:'#23314D', accent:'#86A3C2', text:'#23314D', muted:'#7C8597' },
     ['#23314D','#86A3C2','#A8968A','#5D7396','#C2AE9C','#94AFC9','#4A5C7E']),
 ];
+
+/* ---------- Festività e compleanno ---------- */
+const HV = c => ({ bg:c.bg, bg2:c.bg2, card:'rgba(255,253,250,.86)', field:c.field, soft:c.soft, soft2:c.soft2,
+  primary:c.primary, onPrimary:'#FFFCF8', accent:c.accent, text:c.text, muted:c.muted, line:hexA(c.text,.07), shadow:hexA(c.primary,.2) });
+const FEST = {
+  bday:  { icon:'Cake', emoji:['🎉','🎈','🎂','✨','🎁'], text:'Oggi si festeggia te: concediti dolcezza, tempo per te e un desiderio speciale.',
+    vars:HV({ bg:'#FBF1F2', bg2:'#F6DCE6', field:'#F6EAED', soft:'#F7E0E8', soft2:'#EFE4F6', primary:'#B85C7E', accent:'#D9A84E', text:'#4A2F3A', muted:'#9A7F88' }) },
+  xmas:  { icon:'TreePine', emoji:['❄️','🎄','✨','⭐','🎁'], text:'Luci calde, tazze fumanti e persone care: goditi la magia di questi giorni.',
+    vars:HV({ bg:'#F7F2EA', bg2:'#E1EBE2', field:'#F0EBE2', soft:'#E1EBE2', soft2:'#F3DEDC', primary:'#2F5D46', accent:'#B8413E', text:'#2A3A30', muted:'#7E8A80' }) },
+  ny:    { icon:'PartyPopper', emoji:['✨','🥂','🎆','⭐'], text:'Un anno intero da riempire di piccole abitudini e grandi sogni.',
+    vars:HV({ bg:'#F7F3EC', bg2:'#EFE5CF', field:'#F1ECE2', soft:'#EEE6D3', soft2:'#E2E4EE', primary:'#1F2742', accent:'#C9A24A', text:'#1F2742', muted:'#7C8194' }) },
+  epi:   { icon:'Star', emoji:['⭐','✨','🍬','🧦'], text:'L’Epifania tutte le feste porta via… ma le buone abitudini restano!',
+    vars:HV({ bg:'#F5F2EE', bg2:'#E2E5F0', field:'#EFECE7', soft:'#E3E6F1', soft2:'#F1E6D6', primary:'#34406B', accent:'#D4A54A', text:'#2E3554', muted:'#80849A' }) },
+  vale:  { icon:'Heart', emoji:['💕','💗','🌹','✨'], text:'Ricordati di volerti bene: prenderti cura di te è una forma d’amore.',
+    vars:HV({ bg:'#FCF1F1', bg2:'#F8D9DD', field:'#F7E9EA', soft:'#F9E0E3', soft2:'#F5E8E1', primary:'#B23A54', accent:'#E58A9B', text:'#4A2830', muted:'#9B7B82' }) },
+  carn:  { icon:'Drama', emoji:['🎭','🎉','🎊','✨'], text:'A Carnevale ogni scherzo vale: oggi concediti leggerezza e colore.',
+    vars:HV({ bg:'#FBF5EC', bg2:'#E7E1F6', field:'#F4EFE8', soft:'#E9E3F7', soft2:'#FBE3D0', primary:'#6A4FA3', accent:'#E68A3C', text:'#3A2F52', muted:'#8A8199' }) },
+  donna: { icon:'Flower', emoji:['🌼','💛','✨'], text:'Un rametto di mimosa per ricordarti quanto vali, ogni giorno.',
+    vars:HV({ bg:'#FBF8EA', bg2:'#F7EDB5', field:'#F4F1E2', soft:'#F6EDBE', soft2:'#E4EBD6', primary:'#6E7F3E', accent:'#E3B92E', text:'#3C4128', muted:'#8A8C74' }) },
+  easter:{ icon:'Egg', emoji:['🐣','🌷','🥚','🐰'], text:'Rinascita, fiori e cioccolato: il momento perfetto per ricominciare con dolcezza.',
+    vars:HV({ bg:'#FAF7EE', bg2:'#E6EFDC', field:'#F3F1E6', soft:'#E5EFDB', soft2:'#F7E3E7', primary:'#7A9A5C', accent:'#E6A3B4', text:'#3D4733', muted:'#87907C' }) },
+  mamma: { icon:'Flower2', emoji:['💐','🌸','💗'], text:'Un pensiero per chi ti ha insegnato a prenderti cura: oggi è anche la sua festa.',
+    vars:HV({ bg:'#FBF4F3', bg2:'#F2DDE6', field:'#F5ECEE', soft:'#F2DFE8', soft2:'#E7E6F3', primary:'#9A5A7F', accent:'#C39BD3', text:'#45303D', muted:'#94808D' }) },
+  ch:    { icon:'Sparkles', emoji:['🎆','🇨🇭','✨','🏮'], text:'Festa nazionale svizzera: falò, lampioncini e una serata d’estate da ricordare.',
+    vars:HV({ bg:'#FBF6F2', bg2:'#F7DAD6', field:'#F5EEEA', soft:'#F8DFDB', soft2:'#EEEAE6', primary:'#C1272D', accent:'#E48A7E', text:'#3F2626', muted:'#957D7A' }) },
+  ferr:  { icon:'Sun', emoji:['🍉','☀️','🌊','🐚'], text:'Mare, sole e anguria: rallenta e goditi il cuore dell’estate.',
+    vars:HV({ bg:'#F6F3EA', bg2:'#D9ECF3', field:'#EFEEE6', soft:'#DAECF3', soft2:'#F9DED8', primary:'#22789C', accent:'#E9706B', text:'#26404B', muted:'#7C8F96' }) },
+  hallo: { icon:'Ghost', emoji:['🎃','🦇','👻','🍂'], text:'Una zucca, una coperta e un film: la serata perfetta è servita.',
+    vars:HV({ bg:'#F6EFE6', bg2:'#F3DCC4', field:'#EFE7DD', soft:'#F2DDC6', soft2:'#E4DDE8', primary:'#3B2A40', accent:'#D9782D', text:'#33263A', muted:'#857987' }) },
+};
+function easterOf(y){
+  const a=y%19, b=Math.floor(y/100), c=y%100, d=Math.floor(b/4), e=b%4, f=Math.floor((b+8)/25), g=Math.floor((b-f+1)/3);
+  const h=(19*a+b-d-g+15)%30, i=Math.floor(c/4), k=c%4, l=(32+2*e+2*i-h-k)%7, m=Math.floor((a+11*h+22*l)/451);
+  const mo=Math.floor((h+l-7*m+114)/31), da=((h+l-7*m+114)%31)+1;
+  return new Date(y, mo-1, da);
+}
+const _holCache = {};
+function holidaysOf(y){
+  if(_holCache[y]) return _holCache[y];
+  const E = easterOf(y); const D = (m,d) => new Date(y,m,d);
+  const may1 = new Date(y,4,1); const mother = new Date(y,4,8+((7-may1.getDay())%7));
+  const list = [
+    { id:'ny', date:D(0,1), title:'Buon anno nuovo!' },
+    { id:'epi', date:D(0,6), title:'Buona Epifania!' },
+    { id:'vale', date:D(1,14), title:'Buon San Valentino' },
+    { id:'carn', date:addDays(E,-52), title:'Giovedì grasso' },
+    { id:'carn', date:addDays(E,-51), title:'Buon Carnevale!' },
+    { id:'carn', date:addDays(E,-50), title:'Buon Carnevale!' },
+    { id:'carn', date:addDays(E,-49), title:'Buon Carnevale!' },
+    { id:'carn', date:addDays(E,-48), title:'Buon Carnevale!' },
+    { id:'carn', date:addDays(E,-47), title:'Martedì grasso' },
+    { id:'donna', date:D(2,8), title:'Festa della donna' },
+    { id:'easter', date:addDays(E,-1), title:'Sabato santo' },
+    { id:'easter', date:E, title:'Buona Pasqua!' },
+    { id:'easter', date:addDays(E,1), title:'Buona Pasquetta!' },
+    { id:'mamma', date:mother, title:'Festa della mamma' },
+    { id:'ch', date:D(7,1), title:'Buon 1° agosto!' },
+    { id:'ferr', date:D(7,15), title:'Buon Ferragosto!' },
+    { id:'hallo', date:D(9,31), title:'Happy Halloween!' },
+    { id:'xmas', date:D(11,24), title:'Vigilia di Natale' },
+    { id:'xmas', date:D(11,25), title:'Buon Natale!' },
+    { id:'xmas', date:D(11,26), title:'Buon Santo Stefano' },
+    { id:'ny', date:D(11,31), title:'Ultimo giorno dell’anno', text:'Saluta l’anno con gratitudine: hai fatto più strada di quanto pensi.' },
+  ];
+  const map = {}; list.forEach(h => { map[keyOfDate(h.date)] = h; });
+  return (_holCache[y] = { list, map });
+}
+function holidayOn(y, m, d, prefs){
+  if(prefs?.bday){
+    const [bm, bd] = prefs.bday.split('-').map(Number);
+    if(bm-1===m && bd===d) return { id:'bday', date:new Date(y,m,d), title:`Buon compleanno${prefs.name ? ', '+prefs.name : ''}!` };
+  }
+  return holidaysOf(y).map[keyOf(y,m,d)] || null;
+}
 
 /* ---------- Utility ---------- */
 const pad = n => String(n).padStart(2,'0');
@@ -484,6 +561,77 @@ function MonthPicker({ open, year, month, onClose, onPick }){
   );
 }
 
+function Decor({ emojis, k }){
+  const items = useMemo(() => Array.from({ length:16 }, (_,i) => ({
+    e: emojis[i % emojis.length], left: Math.random()*96, delay: Math.random()*5, dur: 7+Math.random()*5, size: 16+Math.random()*14, sway: Math.round(Math.random()*80-40)
+  })), [k]);
+  return (
+    <div className="fixed inset-0 pointer-events-none z-40 overflow-hidden" aria-hidden="true">
+      {items.map((it,i) => <span key={k+'-'+i} className="decor" style={{ left:it.left+'%', animationDelay:it.delay+'s', animationDuration:it.dur+'s', fontSize:it.size, '--sway':it.sway+'px' }}>{it.e}</span>)}
+    </div>
+  );
+}
+
+function SettingsSheet({ open, onClose, prefs, setPrefs, year, onJump }){
+  if(!open) return null;
+  const [bm, bd] = (prefs.bday || '').split('-').map(Number);
+  const setB = (m, d) => setPrefs(p => ({ ...p, bday: m && d ? `${pad(m)}-${pad(d)}` : '' }));
+  const items = [...holidaysOf(year).list];
+  if(prefs.bday) items.push({ id:'bday', date:new Date(year, bm-1, bd), title:'Il tuo compleanno' });
+  items.sort((a,b) => a.date - b.date);
+  const seen = new Set(); const shown = items.filter(h => { const k = h.id + (h.id==='carn' ? '' : keyOfDate(h.date)); if(h.id==='carn' && seen.has('carn')) return false; seen.add(h.id==='carn' ? 'carn' : k); return true; });
+  const sel = 'h-12 rounded-2xl t-bg-field px-3 font-semibold w-full';
+  const Toggle = ({ on, onClick, label }) => (
+    <button onClick={onClick} className="press w-full flex items-center justify-between h-14 px-4 rounded-2xl t-bg-field" aria-pressed={on}>
+      <span className="font-semibold text-sm">{label}</span>
+      <span className="w-12 h-7 rounded-full p-1 transition-colors" style={{ background: on ? 'var(--primary)' : 'var(--soft)' }}>
+        <span className="block w-5 h-5 rounded-full bg-white shadow transition-transform" style={{ transform: on ? 'translateX(20px)' : 'none' }} />
+      </span>
+    </button>
+  );
+  return (
+    <div className="fixed inset-0 z-50 flex items-end" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/25 fade-in" />
+      <div className="relative w-full max-w-md mx-auto sheet-in rounded-t-[32px] p-6 max-h-[88vh] overflow-y-auto" style={{ background:'var(--bg)', paddingBottom:'max(env(safe-area-inset-bottom), 28px)' }} onClick={e=>e.stopPropagation()}>
+        <div className="w-10 h-1.5 rounded-full mx-auto mb-5" style={{ background:'var(--muted)', opacity:.3 }} />
+        <div className="font-display text-3xl font-semibold mb-4">Impostazioni</div>
+
+        <div className="text-xs font-bold uppercase tracking-[0.18em] t-muted mb-2">Il tuo compleanno 🎂</div>
+        <input value={prefs.name||''} maxLength={24} onChange={e => setPrefs(p => ({ ...p, name:e.target.value }))} placeholder="Il tuo nome (facoltativo)"
+          className="w-full h-12 rounded-2xl t-bg-field px-4 mb-2.5 placeholder:opacity-60" style={{ color:'var(--text)' }} />
+        <div className="grid grid-cols-2 gap-2.5">
+          <select aria-label="Giorno" className={sel} style={{ color:'var(--text)' }} value={bd||''} onChange={e => setB(bm||1, Number(e.target.value))}>
+            <option value="">Giorno</option>
+            {Array.from({ length:31 }, (_,i) => <option key={i} value={i+1}>{i+1}</option>)}
+          </select>
+          <select aria-label="Mese" className={sel} style={{ color:'var(--text)' }} value={bm||''} onChange={e => setB(Number(e.target.value), bd||1)}>
+            <option value="">Mese</option>
+            {MONTHS.map((m,i) => <option key={m} value={i+1}>{m}</option>)}
+          </select>
+        </div>
+
+        <div className="text-xs font-bold uppercase tracking-[0.18em] t-muted mt-6 mb-2">Temi speciali</div>
+        <div className="space-y-2">
+          <Toggle label="Temi di compleanno e festività" on={prefs.festive!==false} onClick={() => setPrefs(p => ({ ...p, festive: p.festive===false }))} />
+          <Toggle label="Decorazioni animate" on={prefs.anim!==false} onClick={() => setPrefs(p => ({ ...p, anim: p.anim===false }))} />
+        </div>
+
+        <div className="text-xs font-bold uppercase tracking-[0.18em] t-muted mt-6 mb-2">Feste del {year} · tocca per l’anteprima</div>
+        <div className="space-y-1.5">
+          {shown.map(h => (
+            <button key={h.id+keyOfDate(h.date)} onClick={() => onJump(h.date)} className="press w-full flex items-center gap-3 px-3 h-12 rounded-2xl text-left" style={{ background:'var(--card)', border:'1px solid var(--line)' }}>
+              <span className="text-xl w-7 text-center">{FEST[h.id].emoji[0]}</span>
+              <span className="flex-1 font-semibold text-sm">{h.id==='carn' ? 'Carnevale' : h.title}</span>
+              <span className="text-xs t-muted">{shortDate(h.date)}</span>
+            </button>
+          ))}
+        </div>
+        <div className="text-[11px] t-muted mt-4 text-center">Le impostazioni restano salvate solo su questo telefono.</div>
+      </div>
+    </div>
+  );
+}
+
 /* ---------- Vista giornaliera ---------- */
 function DayView({ year, month, day, dim, data, entry, update, setDay, shiftDay, isTodayFn, S, monthEntries, streaks, cyc }){
   const stripRef = useRef(null);
@@ -724,7 +872,7 @@ function DayView({ year, month, day, dim, data, entry, update, setDay, shiftDay,
 }
 
 /* ---------- Vista calendario ---------- */
-function CalendarView({ year, month, dim, day, monthEntries, onPick, isTodayFn, S, cyc }){
+function CalendarView({ year, month, dim, day, monthEntries, onPick, isTodayFn, S, cyc, holFn }){
   const offset = (new Date(year, month, 1).getDay()+6)%7;
   const cells = [...Array(offset).fill(null), ...monthEntries];
   return (
@@ -739,6 +887,7 @@ function CalendarView({ year, month, dim, day, monthEntries, onPick, isTodayFn, 
           return (
             <button key={d} onClick={()=>onPick(d)} className="press relative min-h-[58px] rounded-2xl pt-1.5 pb-2 px-0.5 flex flex-col items-center"
               style={{ background: active ? 'var(--soft)' : 'var(--field)', boxShadow: today ? 'inset 0 0 0 2px var(--primary)' : 'none' }}>
+              {holFn && (() => { const h = holFn(d); return h ? <span className="absolute top-0.5 left-1 text-[10px] leading-none">{FEST[h.id].emoji[0]}</span> : null; })()}
               <span className="text-[13px] font-bold" style={{ color: today ? 'var(--primary)' : 'var(--text)' }}>{d}</span>
               <span className="mt-1 flex flex-wrap justify-center gap-[3px] max-w-[30px]">
                 {HABITS.map((h,hi) => e?.habits?.[h.id] ? <span key={h.id} className="w-[6px] h-[6px] rounded-full" style={{ background:S.dots[hi] }} /> : null)}
@@ -899,6 +1048,9 @@ function App(){
   const [view, setView] = useState(() => loadPref('view','day'));
   const [picker, setPicker] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [prefs, setPrefs] = useState(() => { try { return { bday:'01-03', ...(JSON.parse(localStorage.getItem(LS_KEY+'.prefs')) || {}) }; } catch(e){ return { bday:'01-03' }; } });
+  useEffect(() => { try { localStorage.setItem(LS_KEY+'.prefs', JSON.stringify(prefs)); } catch(e){} }, [prefs]);
   const firstRun = useRef(true);
 
   useEffect(() => {
@@ -907,12 +1059,15 @@ function App(){
   }, [data]);
   useEffect(() => savePref('view', view), [view]);
 
-  const S = THEMES[month];
+  const dimNow = dimOf(year, month);
+  const hol = prefs.festive !== false ? holidayOn(year, month, Math.min(day, dimNow), prefs) : null;
+  const S = hol ? { ...THEMES[month], ...FEST[hol.id], vars:FEST[hol.id].vars } : THEMES[month];
+  const themeKey = hol ? hol.id+keyOfDate(hol.date) : 'm'+month;
   useEffect(() => {
     const r = document.documentElement;
     Object.entries(S.vars).forEach(([k,v]) => r.style.setProperty('--'+k, v));
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', S.vars.bg);
-  }, [month]);
+  }, [themeKey]);
 
   const dim = dimOf(year, month);
   const curDay = Math.min(day, dim);
@@ -1006,10 +1161,13 @@ function App(){
       <header style={{ paddingTop:'max(env(safe-area-inset-top), 18px)' }}>
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.22em] t-muted font-bold">
-            <Icon name={S.icon} size={14} /> <span className="truncate max-w-[250px]">{S.name} · {S.mood}</span>
+            <Icon name={S.icon} size={14} /> <span className="truncate max-w-[230px]">{hol ? hol.title.replace(/!$/,'') : `${S.name} · ${S.mood}`}</span>
           </div>
-          <div className={'text-[11px] font-semibold flex items-center gap-1 transition-opacity duration-300 ' + (saved ? 'opacity-100' : 'opacity-0')}>
-            <Icon name="Check" size={13} /> Salvato
+          <div className="flex items-center gap-2">
+            <div className={'text-[11px] font-semibold flex items-center gap-1 transition-opacity duration-300 ' + (saved ? 'opacity-100' : 'opacity-0')}>
+              <Icon name="Check" size={13} /> Salvato
+            </div>
+            <button aria-label="Impostazioni" onClick={()=>setSettings(true)} className="press w-10 h-10 rounded-full card flex items-center justify-center"><Icon name="Settings" size={18} /></button>
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between">
@@ -1020,6 +1178,15 @@ function App(){
           </button>
           <button aria-label="Mese successivo" onClick={()=>goMonth(year, month+1)} className="press w-12 h-12 rounded-full card flex items-center justify-center"><Icon name="ChevronRight" /></button>
         </div>
+        {hol && (
+          <div className="mt-5 rounded-[28px] p-5 relative overflow-hidden fade-in t-bg-primary" key={themeKey} style={{ boxShadow:'0 16px 34px -18px var(--shadow)' }}>
+            <div className="absolute -right-2 -top-3 text-[64px] opacity-90 rotate-12 select-none">{FEST[hol.id].emoji[0]}</div>
+            <div className="text-[11px] uppercase tracking-[0.2em] font-bold opacity-75 flex items-center gap-1.5"><Icon name={FEST[hol.id].icon} size={13} /> Giorno speciale</div>
+            <div className="font-display text-[32px] leading-tight font-semibold mt-1 pr-14">{hol.title}</div>
+            <p className="text-sm mt-1.5 opacity-90 leading-relaxed">{hol.text || FEST[hol.id].text}</p>
+            <div className="mt-3 text-lg tracking-[0.3em]">{FEST[hol.id].emoji.join('')}</div>
+          </div>
+        )}
         <div className="mt-5 rounded-[28px] p-5 relative overflow-hidden fade-in" key={month}
           style={{ background:'linear-gradient(135deg, var(--soft) 0%, var(--soft2) 100%)' }}>
           <Icon name="Quote" size={40} className="absolute -top-1 right-3 opacity-15" />
@@ -1038,7 +1205,7 @@ function App(){
           <DayView year={year} month={month} day={curDay} dim={dim} data={data} entry={entry} update={update}
             setDay={setDay} shiftDay={shiftDay} isTodayFn={isTodayFn} S={S} monthEntries={monthEntries} streaks={streaks} cyc={cyc} />
         ) : (
-          <CalendarView year={year} month={month} dim={dim} day={curDay} monthEntries={monthEntries} S={S} isTodayFn={isTodayFn} cyc={cyc}
+          <CalendarView year={year} month={month} dim={dim} day={curDay} monthEntries={monthEntries} S={S} isTodayFn={isTodayFn} cyc={cyc} holFn={prefs.festive!==false ? (d => holidayOn(year, month, d, prefs)) : null}
             onPick={d => { setDay(d); setView('day'); window.scrollTo({ top:0, behavior:'smooth' }); }} />
         )}
 
@@ -1098,6 +1265,9 @@ function App(){
         <div className="text-center text-[11px] t-muted pt-2 pb-4">Fatto con cura · un giorno alla volta</div>
       </main>
 
+      {hol && prefs.anim !== false && <Decor emojis={FEST[hol.id].emoji} k={themeKey} />}
+      <SettingsSheet open={settings} onClose={()=>setSettings(false)} prefs={prefs} setPrefs={setPrefs} year={year}
+        onJump={dt => { setYear(dt.getFullYear()); setMonth(dt.getMonth()); setDay(dt.getDate()); setView('day'); setSettings(false); window.scrollTo({ top:0, behavior:'smooth' }); }} />
       <MonthPicker open={picker} year={year} month={month} onClose={()=>setPicker(false)}
         onPick={(y,m) => { goMonth(y,m); setPicker(false); }} />
     </div>
