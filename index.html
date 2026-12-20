@@ -98,14 +98,15 @@ const QUOTES = [
 ];
 
 const HABITS = [
-  { id:'gym',   label:'Palestra',             icon:'Dumbbell' },
-  { id:'piano', label:'Pianoforte',           icon:'Music' },
-  { id:'ru',    label:'Russo',                icon:'Languages' },
-  { id:'fr',    label:'Francese',             icon:'Croissant' },
-  { id:'walk',  label:'Passeggiata all’aperto', icon:'Footprints' },
-  { id:'skin',  label:'Skincare mattina',     icon:'Sun' },
-  { id:'nosweet', label:'No dolci',          icon:'CandyOff' },
-  { id:'skinpm', label:'Skincare sera',       icon:'MoonStar' },
+  { id:'gym',     label:'Palestra',               icon:'Dumbbell' },
+  { id:'stretch', label:'Stretching',             icon:'PersonStanding' },
+  { id:'ru',      label:'Russo',                  icon:'Languages' },
+  { id:'fr',      label:'Francese',               icon:'Croissant' },
+  { id:'piano',   label:'Pianoforte',             icon:'Music' },
+  { id:'skin',    label:'Skincare mattina',       icon:'Sun' },
+  { id:'walk',    label:'Passeggiata all’aperto', icon:'Footprints' },
+  { id:'skinpm',  label:'Skincare sera',          icon:'MoonStar' },
+  { id:'nosweet', label:'No dolci',               icon:'CandyOff' },
 ];
 
 const seasonOf = m => ([11,0,1].includes(m) ? 'winter' : m<=4 ? 'spring' : m<=7 ? 'summer' : 'autumn');
@@ -119,7 +120,7 @@ const SEASON_META = {
 const mixHex = (a,b,t) => { const p = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)); const A = p(a), B = p(b); return '#'+A.map((v,i) => Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
 const T = (month, mood, c, dots) => {
   const meta = SEASON_META[seasonOf(month)];
-  dots = [...dots, mixHex(c.accent, c.primary, .45)];
+  dots = [...dots, mixHex(c.accent, c.primary, .45), mixHex(dots[2], dots[3], .5)];
   return { ...meta, mood, dots, vars:{ bg:c.bg, bg2:c.bg2, card:'rgba(255,253,249,.85)', field:c.field, soft:c.soft, soft2:c.soft2,
     primary:c.primary, onPrimary:c.on||'#FFFCF7', accent:c.accent, text:c.text, muted:c.muted, line:hexA(c.text,.07), shadow:hexA(c.primary,.2) } };
 };
@@ -753,7 +754,7 @@ function DayView({ year, month, day, dim, data, entry, update, setDay, shiftDay,
             const c = S.dots[i];
             return (
               <button key={h.id} onClick={()=>toggle(h.id)} aria-pressed={on}
-                className={'press min-h-[60px] rounded-2xl px-3 py-2.5 flex items-center gap-2.5 text-left ' + ''}
+                className={'press min-h-[60px] rounded-2xl px-3 py-2.5 flex items-center gap-2.5 text-left ' + (i===HABITS.length-1 && HABITS.length%2===1 ? 'col-span-2' : '')}
                 style={ on ? { background:c, color:'#fff', boxShadow:`0 8px 18px -10px ${c}` } : { background:'var(--field)', color:'var(--text)' } }>
                 <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: on ? 'rgba(255,255,255,.22)' : 'var(--card)', color: on ? '#fff' : c }}>
                   <Icon name={on ? 'Check' : h.icon} size={17} stroke={on?2.4:1.8} />
