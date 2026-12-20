@@ -747,18 +747,18 @@ function DayView({ year, month, day, dim, data, entry, update, setDay, shiftDay,
           <div className="font-display text-2xl font-semibold">Abitudini</div>
           <div className="text-sm font-semibold px-3 py-1 rounded-full t-bg-soft">{done}/{HABITS.length}</div>
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 gap-2">
           {HABITS.map((h,i) => {
             const on = !!entry.habits?.[h.id];
             const c = S.dots[i];
             return (
               <button key={h.id} onClick={()=>toggle(h.id)} aria-pressed={on}
-                className={'press min-h-[60px] rounded-2xl px-3 py-2.5 flex items-center gap-2.5 text-left ' + (i===HABITS.length-1 && HABITS.length%2===1 ? 'col-span-2' : '')}
+                className={'press min-h-[56px] rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left ' + ''}
                 style={ on ? { background:c, color:'#fff', boxShadow:`0 8px 18px -10px ${c}` } : { background:'var(--field)', color:'var(--text)' } }>
                 <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: on ? 'rgba(255,255,255,.22)' : 'var(--card)', color: on ? '#fff' : c }}>
                   <Icon name={on ? 'Check' : h.icon} size={17} stroke={on?2.4:1.8} />
                 </span>
-                <span className="flex-1 text-[13px] font-semibold leading-tight">{h.label}</span>
+                <span className="flex-1 text-[15px] font-semibold leading-tight">{h.label}</span>
                 {streaks?.[h.id]?.cur >= 2 && (
                   <span className="flex items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded-full shrink-0"
                     style={{ background: on ? 'rgba(255,255,255,.22)' : 'var(--card)', color: on ? '#fff' : c }}>
