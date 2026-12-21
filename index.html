@@ -651,7 +651,7 @@ function DayView({ year, month, day, dim, data, entry, update, setDay, shiftDay,
   const date = new Date(year, month, day);
   const done = habitsDone(entry).length;
   const toggle = id => update(cur => ({ habits: { ...cur.habits, [id]: !cur.habits?.[id] } }));
-  const waterGoal = 2;
+  const waterGoal = entry.habits?.gym ? 3 : 2;
   const slept = sleepFromTimes(entry.bed, entry.wake);
   const toggleSym = t => update(cur => { const a = cur.symptoms||[]; return { symptoms: a.includes(t) ? a.filter(x=>x!==t) : [...a, t] }; });
   const phase = cyc?.map?.[keyOf(year, month, day)];
@@ -717,10 +717,19 @@ function DayView({ year, month, day, dim, data, entry, update, setDay, shiftDay,
         onChange={v => update({ sleep:v })} />
       <Stepper icon="GraduationCap" label="Studio" hint="Ore totali di studio" value={entry.study} step={0.5} max={16} unit="h" tint="var(--soft2)"
         onChange={v => update({ study:v })} />
-      <Stepper icon="Droplets" label="Acqua" hint={`Litri bevuti · obiettivo ${waterGoal} L`} value={entry.water} step={0.25} max={6} unit="L" tint="var(--soft)"
+      <Stepper icon="Droplets" label="Acqua" hint={`Obiettivo ${waterGoal} L${entry.habits?.gym ? ' · giorno di palestra 💪' : ''}`} value={entry.water} step={0.25} max={4} unit="L" tint="var(--soft)"
         onChange={v => update({ water:v })}>
-        <div className="mt-3 h-2.5 rounded-full t-bg-field overflow-hidden">
-          <div className="h-full rounded-full bar-anim" style={{ width: Math.min(100, entry.water/waterGoal*100)+'%', background:'var(--accent)' }} />
+        <div className="mt-3 relative">
+          <div className="h-3 rounded-full t-bg-field overflow-hidden">
+            <div className="h-full rounded-full bar-anim" style={{ width: Math.min(100, entry.water/4*100)+'%', background: entry.water >= waterGoal ? 'var(--primary)' : 'var(--accent)' }} />
+          </div>
+          <div className="absolute -top-1 h-5 w-[3px] rounded-full" style={{ left:`calc(${waterGoal/4*100}% - 1.5px)`, background:'var(--primary)', opacity:.55 }} />
+          <div className="flex justify-between text-[10px] t-muted font-semibold mt-1.5 px-0.5">
+            {[0,1,2,3,4].map(n => <span key={n}>{n} L</span>)}
+          </div>
+          <div className="text-center text-xs font-semibold mt-1" style={{ color: entry.water >= waterGoal ? 'var(--primary)' : 'var(--muted)' }}>
+            {entry.water >= waterGoal ? 'Obiettivo raggiunto 💧' : `Ancora ${fmt(waterGoal - entry.water)} L all’obiettivo`}
+          </div>
         </div>
       </Stepper>
 
