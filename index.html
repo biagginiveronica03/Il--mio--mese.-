@@ -1043,12 +1043,62 @@ function buildCSV(rows, cmap={}){
   });
   return '\ufeff' + lines.join('\r\n');
 }
-function downloadFile(name, content){
+async function downloadFile(name, content){
   const blob = new Blob([content], { type:'text/csv;charset=utf-8' });
+  try {
+    const file = new File([blob], name, { type:'text/csv' });
+    if(navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:name }); return; }
+  } catch(e){ if(e && e.name === 'AbortError') return; }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+}
+
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/, '');
+  const firstLine = text.split(/\r?\n/)[0] || '';
+  const sep = (firstLine.match(/;/g)||[]).length >= (firstLine.match(/,/g)||[]).length ? ';' : ',';
+  const rows = []; let row = [], f = '', q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if(c === '"') q = true;
+    else if(c === sep){ row.push(f); f = ''; }
+    else if(c === '\n' || c === '\r'){ if(c === '\r' && text[i+1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if(f !== '' || row.length){ row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+
+function importCSV(text){
+  const rows = parseCSV(text);
+  if(rows.length < 2) throw new Error('vuoto');
+  const head = rows[0].map(h => h.trim());
+  const col = name => head.indexOf(name);
+  const iDate = col('Data'); if(iDate < 0) throw new Error('formato');
+  const num = v => { const n = parseFloat(String(v||'').replace(',','.')); return isNaN(n) ? 0 : n; };
+  const list = v => String(v||'').split(',').map(x => x.trim()).filter(Boolean);
+  const habitCols = HABITS.map(h => ({ id:h.id, i: col(h.label) }));
+  const legacy = { 'Skincare':'skin', 'Passeggiata':'walk' };
+  Object.entries(legacy).forEach(([lab,id]) => { const i = col(lab); if(i >= 0 && !habitCols.find(x => x.id===id && x.i>=0)) habitCols.push({ id, i }); });
+  const fields = { mood:'Umore (1-5)', energy:'Energia (1-5)', stress:'Stress (1-5)', sleep:'Sonno (ore)', study:'Studio (ore)', water:'Acqua (L)',
+    coffee:'Caffè', tea:'Tè', steps:'Passi', skin:'Pelle (1-5)' };
+  const texts = { bed:'Addormentamento', wake:'Sveglia', activity:'Altra attività', cycle:'Ciclo', note:'Una cosa bella fatta oggi' };
+  const out = {};
+  rows.slice(1).forEach(r => {
+    const m = String(r[iDate]||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) ; if(!m) return;
+    const key = keyOf(Number(m[3]), Number(m[2])-1, Number(m[1]));
+    const e = emptyEntry();
+    Object.entries(fields).forEach(([k,h]) => { const i = col(h); if(i >= 0) e[k] = num(r[i]); });
+    Object.entries(texts).forEach(([k,h]) => { const i = col(h); if(i >= 0) e[k] = String(r[i]||'').trim(); });
+    const iT = col('Note pelle'); if(iT >= 0) e.skinTags = list(r[iT]);
+    const iS = col('Sintomi ciclo'); if(iS >= 0) e.symptoms = list(r[iS]);
+    habitCols.forEach(({ id, i }) => { if(i >= 0 && /^(s[iì]|1|true|x)$/i.test(String(r[i]||'').trim())) e.habits[id] = true; });
+    if(hasData(e)) out[key] = e;
+  });
+  return out;
 }
 
 /* ---------- App ---------- */
@@ -1162,6 +1212,20 @@ function App(){
     return n;
   }, [data, year, month, curDay]);
 
+  const fileRef = useRef(null);
+  const onImport = async ev => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = '';
+    if(!f) return;
+    try {
+      const imported = importCSV(await f.text());
+      const n = Object.keys(imported).length;
+      if(!n){ alert('Nel file non ho trovato giorni da importare.'); return; }
+      const overlap = Object.keys(imported).filter(k => hasData(data[k])).length;
+      if(!confirm(`Importare ${n} giorni dal backup?` + (overlap ? `\n${overlap} giorni già compilati verranno sostituiti con quelli del file.` : ''))) return;
+      setData(prev => ({ ...prev, ...imported }));
+      alert(`Fatto: ${n} giorni importati ✓`);
+    } catch(e){ alert('Non riesco a leggere questo file. Usa un CSV esportato da questa app.'); }
+  };
   const exportMonth = () => downloadFile(`tracker-${year}-${pad(month+1)}.csv`, buildCSV(monthEntries, cyc.map));
   const exportAll = () => {
     const rows = Object.keys(data).sort().filter(k => hasData(data[k])).map(k => ({ key:k, e:data[k] }));
@@ -1266,13 +1330,18 @@ function App(){
             <Icon name="FileDown" size={20} />
             <div className="font-display text-2xl font-semibold">Backup dei dati</div>
           </div>
-          <p className="text-xs t-muted mt-1 mb-4">I dati restano salvati su questo telefono. Esporta un CSV a fine mese per averne una copia (si apre con Excel, Numbers o Google Fogli).</p>
+          <p className="text-xs t-muted mt-1 mb-4">I dati restano salvati su questo telefono. Esporta un CSV a fine mese per averne una copia: su iPhone puoi salvarlo in File. Si apre con Excel, Numbers o Google Fogli.</p>
           <button onClick={exportMonth} className="press w-full h-14 rounded-2xl t-bg-primary font-semibold flex items-center justify-center gap-2 shadow-md">
             <Icon name="Download" size={19} /> Esporta {MONTHS[month].toLowerCase()} {year} in CSV
           </button>
           <button onClick={exportAll} className="press w-full h-12 rounded-2xl t-bg-soft font-semibold flex items-center justify-center gap-2 mt-2.5 text-sm">
             <Icon name="Archive" size={17} /> Esporta tutti i dati
           </button>
+          <button onClick={()=>fileRef.current && fileRef.current.click()} className="press w-full h-12 rounded-2xl t-bg-soft2 font-semibold flex items-center justify-center gap-2 mt-2.5 text-sm">
+            <Icon name="Upload" size={17} /> Importa un backup (CSV)
+          </button>
+          <input ref={fileRef} type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" className="hidden" onChange={onImport} />
+          <p className="text-[11px] t-muted mt-3 text-center">Per cambiare telefono o reinstallare l’app: esporta tutto, poi importa il file nella nuova app.</p>
         </div>
 
         <div className="text-center text-[11px] t-muted pt-2 pb-4">Fatto con cura · un giorno alla volta</div>
